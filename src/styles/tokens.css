@@ -1,0 +1,31 @@
+/* Design tokens shared by every screen and mission. Deep-space black, hull steel,
+   neon cyan/blue for systems, orange for hazards, pink for the heart of the story. */
+:root {
+  --space: #04060d;
+  --hull: #0b1220;
+  --panel: #08131f;
+  --panel-2: #0e1f31;
+  --panel-3: #142b44;
+  --line: #1f3a57;
+  --line-hi: #2f5a82;
+
+  --cyan: #36e2ff;
+  --cyan-dim: #1b7f99;
+  --blue: #3a7bff;
+  --white: #eaf6ff;
+  --muted: #8fb0c8;
+  --orange: #ff9a2e;
+  --red: #ff4d6a;
+  --green: #46f0a0;
+  --pink: #ff6fb5;
+  --yellow: #ffd24a;
+
+  --font-display: "Orbitron", "Rajdhani", sans-serif;
+  --font-ui: "Rajdhani", "Exo 2", system-ui, sans-serif;
+  --font-mono: "Share Tech Mono", ui-monospace, monospace;
+
+  /* angled "cut corner" used by panels and buttons instead of rounded cards */
+  --cut: 12px;
+  --clip: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  --clip-sm: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+}

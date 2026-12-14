@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Birthday Mission</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%97%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="tasks-panel">
+      <button id="tasks-toggle" class="panel-title"><span id="level-name"></span><span id="task-count">0/6</span></button>
+      <div class="bar"><div id="progress"></div></div>
+      <div id="objective"></div>
+      <ul id="task-list"></ul>
+      <div id="caught-count"></div>
+    </div>
+    <button id="btn-memories" class="pill">💌 Memories <span id="mem-count">0/6</span></button>
+    <button id="btn-use" class="use" disabled>USE</button>
+  </div>
+
+  <!-- Level banner -->
+  <div id="banner">
+    <div id="banner-level"></div>
+    <div id="banner-title"></div>
+    <div id="banner-sub"></div>
+  </div>
+
+  <!-- Intro -->
+  <div id="intro" class="overlay">
+    <div class="card intro-card">
+      <div class="badge">🚀 Incoming transmission</div>
+      <canvas id="intro-art" aria-hidden="true"></canvas>
+      <h1>Happy Birthday,<br><span id="intro-name"></span>!</h1>
+      <p>You are <b class="her-robot"></b>, a little maintenance robot. <b class="his-robot"></b> is waiting for you on the Bridge, three decks away. But the ship's memory chips are scrambled and security is on high alert. 💫</p>
+      <p><b>Restore every memory chip</b> to unlock our memories, take the lift deck by deck, and find <b class="his-robot"></b> for a final surprise.</p>
+      <p class="warn">🚨 <b>Security drones</b> patrol with searchlights. Stay out of their beams: if the <b>!</b> fills up, they chase you. Watch out for <b>laser gates</b>, timed tasks, and drones that sneak up on you mid-task. Press <kbd>Esc</kbd> / ✕ to escape a task.</p>
+      <div class="controls">
+        <div><kbd>WASD</kbd>/<kbd>Arrows</kbd> move &nbsp;·&nbsp; <kbd>E</kbd>/<kbd>Space</kbd> use</div>
+        <div class="mobile-only">📱 Drag anywhere to move · tap <b>USE</b></div>
+      </div>
+      <button id="btn-start" class="big">Start Mission</button>
+    </div>
+  </div>
+
+  <!-- Task mini-game -->
+  <div id="task-modal" class="overlay hidden">
+    <div class="card modal">
+      <button class="close" data-close="task">✕</button>
+      <h2 id="task-title"></h2>
+      <div id="task-timer-wrap" class="timer"><div id="task-timer"></div></div>
+      <div id="task-alert" class="alert hidden">⚠ Drone incoming! Press ✕ to run!</div>
+      <div id="task-body"></div>
+    </div>
+  </div>
+
+  <!-- Level complete -->
+  <div id="level-modal" class="overlay hidden">
+    <div class="card level-card">
+      <div class="badge">✅ Deck secured</div>
+      <h1 id="lvl-title"></h1>
+      <div id="lvl-stats"></div>
+      <p id="lvl-next"></p>
+      <button id="lvl-continue" class="big">Take the lift ▲</button>
+    </div>
+  </div>
+
+  <!-- Memory card -->
+  <div id="memory-modal" class="overlay hidden">
+    <div class="card memory-card">
+      <div class="badge" id="mem-badge"></div>
+      <div class="polaroid" id="mem-photo-wrap"></div>
+      <h2 id="mem-title"></h2>
+      <div class="mem-date" id="mem-date"></div>
+      <p id="mem-text"></p>
+      <button id="mem-continue" class="big">Continue Mission</button>
+    </div>
+  </div>
+
+  <!-- Gallery -->
+  <div id="gallery" class="overlay hidden">
+    <div class="card gallery-card">
+      <button class="close" data-close="gallery">✕</button>
+      <h2>💌 Memory Log</h2>
+      <div id="gallery-grid"></div>
+      <button id="btn-reset" class="link">Reset progress</button>
+    </div>
+  </div>
+
+  <!-- Finale -->
+  <div id="finale" class="overlay hidden">
+    <canvas id="confetti"></canvas>
+    <div class="card finale-card">
+      <div class="polaroid" id="final-photo-wrap"></div>
+      <h1 id="final-title"></h1>
+      <p id="final-text"></p>
+      <div class="sig" id="final-sig"></div>
+      <button id="btn-replay" class="link">Back to the ship</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script src="config.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

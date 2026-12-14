@@ -1,0 +1,21 @@
+{
+  "extraKnownMarketplaces": {
+    "claude-code-game-development": {
+      "source": {
+        "source": "github",
+        "repo": "HermeticOrmus/claude-code-game-development"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "game-architecture@claude-code-game-development": true,
+    "ai-game-behavior@claude-code-game-development": true,
+    "playtesting@claude-code-game-development": true,
+    "level-design@claude-code-game-development": true,
+    "ui-game-design@claude-code-game-development": true,
+    "audio-systems@claude-code-game-development": true,
+    "input-systems@claude-code-game-development": true,
+    "libre-gamedev-hooks@claude-code-game-development": true,
+    "javascript-typescript@claude-code-game-development": true
+  }
+}
