@@ -219,6 +219,22 @@ class AudioEngine {
     const hg = c.createGain(); hg.gain.value = 0.025;
     hum.connect(hg).connect(this.sfxBus); hum.start();
     this.ambience = g;
+    // Luna's hover hum: always running, volume follows her speed (setHover)
+    const ho = c.createOscillator(); ho.type = 'triangle'; ho.frequency.value = 150;
+    const ho2 = c.createOscillator(); ho2.type = 'sine'; ho2.frequency.value = 301;
+    const hf = c.createBiquadFilter(); hf.type = 'lowpass'; hf.frequency.value = 900;
+    this.hoverGain = c.createGain(); this.hoverGain.gain.value = 0;
+    ho.connect(hf); ho2.connect(hf); hf.connect(this.hoverGain).connect(this.sfxBus);
+    ho.start(); ho2.start();
+    this.hoverOsc = ho;
+  }
+
+  /** 0..1 — Luna's movement speed drives a soft hover hum */
+  setHover(v) {
+    if (!this.ctx || !this.hoverGain) return;
+    const t = this.ctx.currentTime;
+    this.hoverGain.gain.setTargetAtTime(0.035 * v, t, 0.08);
+    this.hoverOsc.frequency.setTargetAtTime(150 + v * 40, t, 0.1);
   }
 
   setAmbience(level = 1) { if (this.ctx) this.ambience.gain.setTargetAtTime(0.22 * level, this.ctx.currentTime, 0.5); }
@@ -278,7 +294,9 @@ class AudioEngine {
       }
       case 'boltSad': tone(500, 0.35, 'square', 0.04, 0, 260); break;
       case 'luna': tone(1200, 0.12, 'sine', 0.06, 0, 1700); tone(1700, 0.1, 'sine', 0.05, 0.1, 1400); break;
-      case 'hum': tone(110, 0.8, 'sine', 0.05); break;
+      case 'hum': tone(110, 0.8, 'sine', 0.05); tone(220, 0.6, 'triangle', 0.025, 0.05); break;
+      case 'track': noise(0.03, 1800, 'bandpass', 0.05, 0, 4); break;
+      case 'found': [1319, 1568, 2093].forEach((f, i) => tone(f, 0.25, 'sine', 0.06, i * 0.08)); break;
       default: tone(1000, 0.05, 'sine', 0.04);
     }
   }
@@ -286,5 +304,3 @@ class AudioEngine {
 
 export const audio = new AudioEngine();
 
-/** Names puzzles may pass to ctx.sfx() */
-export const SFX_NAMES = ['click', 'hover', 'type', 'tick', 'rotate', 'good', 'bad', 'alarm', 'powerup', 'powerdown', 'zap', 'hit', 'pickup', 'checkpoint', 'door', 'locked', 'whoosh', 'scan', 'start', 'success', 'fail', 'unlock', 'heartbeat', 'bolt', 'boltSad', 'luna', 'hum'];

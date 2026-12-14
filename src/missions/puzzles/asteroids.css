@@ -1,0 +1,23 @@
+.pz-asteroids {
+  position: relative;
+  height: 100%;
+  min-height: 320px;
+  margin: -4px -10px 0;
+  background: #02050b;
+  border: 1px solid var(--line);
+  clip-path: var(--clip);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pz-asteroids::after {
+  /* faint scanlines over the flight view */
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(54, 226, 255, 0.025) 0 1px, transparent 1px 3px);
+}
+.pz-asteroids.core { border-color: rgba(255, 111, 181, 0.5); }
+.pz-asteroids .ast-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+@media (max-width: 560px) {
+  .pz-asteroids { margin: -4px -6px 0; min-height: 280px; }
+}

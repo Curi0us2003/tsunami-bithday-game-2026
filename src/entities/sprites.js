@@ -155,8 +155,14 @@ export function drawBolt(c, x, y, o = {}) {
   const armR = wave ? -7 + Math.sin(t * 12) * 5 : 8 + Math.sin(t * 3) * 1;
   const armL = mood === 'sad' ? 11 : 8 + Math.sin(t * 3 + 1) * 2;
   c.strokeStyle = '#8a90a8'; c.lineWidth = 3; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(-14, 2); c.lineTo(-20, armL); c.moveTo(14, 2); c.lineTo(20, armR); c.stroke();
-  c.fillStyle = '#c9cde0'; c.beginPath(); c.arc(-20, armL + 1, 3, 0, TAU); c.arc(20, armR + 1, 3, 0, TAU); c.fill();
+  // o.point = world angle to point at (e.g. a mission console) — the right arm reaches out
+  let hx = 20, hy = armR;
+  if (o.point != null) {
+    const a = (o.face || 1) === 1 ? o.point : Math.PI - o.point;
+    hx = 14 + Math.cos(a) * 15; hy = 2 + Math.sin(a) * 15;
+  }
+  c.beginPath(); c.moveTo(-14, 2); c.lineTo(-20, armL); c.moveTo(14, 2); c.lineTo(hx, hy); c.stroke();
+  c.fillStyle = '#c9cde0'; c.beginPath(); c.arc(-20, armL + 1, 3, 0, TAU); c.arc(hx, hy + 1, 3, 0, TAU); c.fill();
   // body
   c.strokeStyle = '#141428'; c.lineWidth = 2;
   const g = c.createLinearGradient(-14, -6, 14, 14);
@@ -214,4 +220,3 @@ export function drawDrone(c, x, y, o = {}) {
   c.restore();
 }
 
-export const LUNA_RADIUS = 16;

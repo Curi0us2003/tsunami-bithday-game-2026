@@ -1,0 +1,123 @@
+/* Saboteur Protocol — holographic case file. Scoped under .pz-saboteur */
+.pz-saboteur { --sb-glow: 0 0 10px rgba(54, 226, 255, 0.5); display: flex; flex-direction: column; gap: 12px; font-family: var(--font-ui); color: var(--white); }
+.pz-saboteur.shake { animation: sb-shake 0.35s; }
+@keyframes sb-shake { 20% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 80% { transform: translateX(-2px); } }
+
+.pz-saboteur .sb-frame {
+  position: relative; padding: 12px 14px 14px;
+  background:
+    repeating-linear-gradient(0deg, rgba(54, 226, 255, 0.045) 0 1px, transparent 1px 4px),
+    linear-gradient(160deg, rgba(20, 43, 68, 0.85), rgba(6, 16, 28, 0.92));
+  border: 1px solid var(--line-hi); clip-path: var(--clip);
+}
+.pz-saboteur .sb-frame::before { content: ""; position: absolute; top: 0; left: 0; width: 46px; height: 2px; background: var(--cyan); box-shadow: var(--sb-glow); }
+.pz-saboteur .sb-frame::after { content: ""; position: absolute; right: 0; bottom: 0; width: 46px; height: 2px; background: var(--cyan-dim); }
+.pz-saboteur .sb-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 2.5px; color: var(--cyan); }
+.pz-saboteur .sb-h b { font-weight: 400; color: var(--muted); letter-spacing: 1px; font-size: 11px; }
+
+/* briefing */
+.pz-saboteur .sb-brief { border-color: rgba(255, 154, 46, 0.55); }
+.pz-saboteur .sb-brief::before { background: var(--orange); box-shadow: 0 0 10px rgba(255, 154, 46, 0.6); }
+.pz-saboteur .sb-incident { margin: 0 0 8px; font-size: 17px; line-height: 1.3; }
+.pz-saboteur .sb-incident b { color: var(--cyan); font-weight: 700; }
+.pz-saboteur .sb-incident .sb-hot { color: var(--orange); }
+.pz-saboteur .sb-rules-h { font-family: var(--font-mono); font-size: 11px; letter-spacing: 2.5px; color: var(--orange); margin-bottom: 4px; }
+.pz-saboteur .sb-rules { margin: 0; padding-left: 22px; font-size: 15px; line-height: 1.35; color: var(--white); }
+.pz-saboteur .sb-rules li::marker { font-family: var(--font-mono); color: var(--orange); }
+
+.pz-saboteur .sb-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+
+/* suspect cards */
+.pz-saboteur .sb-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.pz-saboteur .sb-card {
+  position: relative; display: flex; flex-direction: column; background: rgba(3, 10, 20, 0.72);
+  border: 1px solid var(--line); clip-path: var(--clip-sm); transition: border-color 0.12s, box-shadow 0.12s, opacity 0.2s;
+}
+.pz-saboteur .sb-card.sel { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange), inset 0 0 22px rgba(255, 154, 46, 0.22); }
+.pz-saboteur .sb-card.cleared { opacity: 0.5; }
+.pz-saboteur .sb-card.cleared .sb-name { text-decoration: line-through; text-decoration-color: var(--green); }
+.pz-saboteur .sb-card.suspect { border-color: var(--red); }
+.pz-saboteur .sb-card.caught { border-color: var(--red); box-shadow: inset 0 0 26px rgba(255, 77, 106, 0.4); opacity: 1; }
+.pz-saboteur .sb-pick {
+  display: grid; grid-template-columns: 48px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left;
+  padding: 8px 8px 4px; min-height: 60px; background: transparent; border: 0; color: inherit; cursor: pointer; position: relative;
+}
+.pz-saboteur .sb-pick:hover .sb-name { color: var(--cyan); }
+.pz-saboteur .sb-key { position: absolute; top: 4px; right: 6px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.pz-saboteur .sb-bot { grid-row: 1 / 3; width: 46px; height: 48px; fill: none; stroke: var(--cyan); stroke-width: 2; }
+.pz-saboteur .sb-card.sel .sb-bot { stroke: var(--orange); filter: drop-shadow(0 0 4px rgba(255, 154, 46, 0.7)); }
+.pz-saboteur .sb-bot .sb-visor { opacity: 0.9; }
+.pz-saboteur .sb-bot .sb-hoverglow { stroke: var(--cyan); opacity: 0.8; }
+.pz-saboteur .sb-name { font-family: var(--font-display); font-weight: 700; font-size: 15px; letter-spacing: 1.5px; text-transform: uppercase; }
+.pz-saboteur .sb-quirk { font-size: 13px; color: var(--muted); line-height: 1.1; }
+.pz-saboteur .sb-traits { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 0; padding: 4px 10px 6px; font-size: 14px; }
+.pz-saboteur .sb-traits dt { font-family: var(--font-mono); font-size: 10px; letter-spacing: 1.5px; color: var(--muted); align-self: center; }
+.pz-saboteur .sb-traits dd { margin: 0; display: flex; align-items: center; gap: 6px; }
+.pz-saboteur .sb-sw { width: 10px; height: 10px; background: var(--sw); box-shadow: 0 0 6px var(--sw); transform: rotate(45deg); flex: none; }
+.pz-saboteur .sb-acc { font-family: var(--font-mono); letter-spacing: 1px; }
+.pz-saboteur .sb-acc.a1 { color: var(--green); } .pz-saboteur .sb-acc.a2 { color: var(--yellow); } .pz-saboteur .sb-acc.a3 { color: var(--red); }
+.pz-saboteur .sb-marks { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-top: auto; border-top: 1px solid var(--line); }
+.pz-saboteur .sb-mk {
+  min-height: 44px; background: rgba(14, 31, 49, 0.8); border: 0; color: var(--muted); cursor: pointer;
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: 2px;
+}
+.pz-saboteur .sb-mk:hover, .pz-saboteur .sb-mk:focus-visible { color: var(--white); background: var(--panel-3); }
+.pz-saboteur .sb-mk.on { color: #031510; background: var(--green); }
+.pz-saboteur .sb-mk.sus.on { color: #19040a; background: var(--red); box-shadow: 0 0 10px rgba(255, 77, 106, 0.5); }
+.pz-saboteur .sb-stamp { margin-top: auto; padding: 12px 6px; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 12px; letter-spacing: 3px; color: var(--green); border-top: 1px solid var(--line); }
+
+/* evidence */
+.pz-saboteur .sb-evlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pz-saboteur .sb-ev { padding: 8px 10px; border-left: 3px solid var(--cyan); background: rgba(3, 10, 20, 0.62); clip-path: var(--clip-sm); }
+.pz-saboteur .sb-ev.meta { border-left-color: var(--yellow); }
+.pz-saboteur .sb-ev.flagged { border-left-color: var(--red); opacity: 0.6; }
+.pz-saboteur .sb-ev.flagged .sb-evtext { text-decoration: line-through; text-decoration-color: rgba(255, 77, 106, 0.7); }
+.pz-saboteur .sb-ev.missing { border-left-color: var(--orange); background: repeating-linear-gradient(135deg, rgba(255, 154, 46, 0.07) 0 8px, transparent 8px 16px); }
+.pz-saboteur .sb-ev.missing .sb-evtext { font-family: var(--font-mono); font-size: 12px; letter-spacing: 1px; color: var(--orange); }
+.pz-saboteur .sb-ev.missing .sb-evtext b { color: var(--white); font-weight: 400; }
+.pz-saboteur .sb-ev.flash { animation: sb-flash 1.3s ease-out 2; }
+@keyframes sb-flash { 0%, 50% { box-shadow: inset 0 0 0 2px var(--yellow), inset 0 0 20px rgba(255, 210, 74, 0.35); } }
+.pz-saboteur .sb-evhead { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-family: var(--font-mono); font-size: 11px; letter-spacing: 1px; color: var(--muted); }
+.pz-saboteur .sb-evn { color: var(--cyan); }
+.pz-saboteur .sb-time { color: #02121c; background: var(--cyan); padding: 0 5px; }
+.pz-saboteur .sb-room { margin-left: auto; color: var(--muted); border: 1px solid var(--line); padding: 0 5px; }
+.pz-saboteur .sb-evtitle { margin-top: 3px; font-family: var(--font-display); font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--cyan); }
+.pz-saboteur .sb-evtext { font-size: 15px; line-height: 1.3; margin-top: 2px; }
+.pz-saboteur .sb-flag {
+  margin-top: 6px; min-height: 36px; padding: 4px 10px; background: transparent; border: 1px solid var(--line); color: var(--muted);
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 1.5px; cursor: pointer; clip-path: var(--clip-sm);
+}
+.pz-saboteur .sb-flag:hover, .pz-saboteur .sb-flag:focus-visible { color: var(--white); border-color: var(--red); }
+.pz-saboteur .sb-flag.on { color: var(--red); border-color: var(--red); }
+
+/* accusation bar */
+.pz-saboteur .sb-accuse { position: sticky; bottom: -12px; z-index: 2; background: linear-gradient(160deg, rgb(20, 43, 68), rgb(6, 16, 28)); box-shadow: 0 -8px 18px rgba(1, 4, 10, 0.75); display: flex; align-items: center; gap: 14px; flex-wrap: wrap; border-color: rgba(255, 154, 46, 0.55); }
+.pz-saboteur .sb-accuse::before { background: var(--orange); }
+.pz-saboteur .sb-accuse-who { flex: 1; min-width: 180px; font-family: var(--font-display); font-size: 16px; letter-spacing: 1.5px; }
+.pz-saboteur .sb-lbl { font-family: var(--font-mono); font-size: 12px; letter-spacing: 2.5px; color: var(--muted); }
+.pz-saboteur .sb-accuse-who b { color: var(--orange); text-transform: uppercase; }
+.pz-saboteur .sb-confirm { font-family: var(--font-mono); font-size: 12px; color: var(--red); animation: mp-blink 0.6s steps(2) infinite; }
+.pz-saboteur .sb-caught { color: var(--red) !important; text-shadow: 0 0 10px rgba(255, 77, 106, 0.7); }
+.pz-saboteur .sb-att { display: flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+.pz-saboteur .sb-att i { width: 9px; height: 14px; background: var(--line); clip-path: polygon(30% 0, 100% 0, 70% 100%, 0 100%); }
+.pz-saboteur .sb-att i.on { background: var(--orange); box-shadow: 0 0 8px var(--orange); }
+.pz-saboteur .sb-att span { margin-left: 4px; }
+.pz-saboteur .sb-accuse-btn { min-height: 46px; min-width: 140px; }
+.pz-saboteur .sb-accuse-btn.armed { background: #8a1229; border-color: var(--red); box-shadow: 0 0 14px rgba(255, 77, 106, 0.6); }
+
+@media (max-width: 760px) {
+  .pz-saboteur .sb-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .pz-saboteur .sb-cards { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .pz-saboteur .sb-pick { grid-template-columns: 1fr; justify-items: center; text-align: center; padding-top: 10px; }
+  .pz-saboteur .sb-bot { grid-row: auto; }
+  .pz-saboteur .sb-quirk { display: none; }
+  .pz-saboteur .sb-traits { grid-template-columns: 1fr; padding: 4px 8px 6px; font-size: 13px; }
+  .pz-saboteur .sb-traits dt { margin-top: 2px; }
+  .pz-saboteur .sb-incident { font-size: 16px; }
+  .pz-saboteur .sb-accuse-btn { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pz-saboteur.shake, .pz-saboteur .sb-ev.flash, .pz-saboteur .sb-confirm { animation: none; }
+}

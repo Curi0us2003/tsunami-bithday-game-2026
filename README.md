@@ -1,0 +1,160 @@
+# ECHOES OF US
+### A JOURNEY THROUGH OUR UNIVERSE
+
+*"Somewhere among the stars, every memory finds its way home."*
+
+A cinematic 2D spaceship adventure made as a birthday gift. She plays **Luna**, a small hover-robot. Her companion **Bolt** follows her everywhere: he points out consoles, sniffs out hidden keepsakes, cheers her on and gives hints. Together they cross the ship *The Little Universe*. Every mission restores a memory with real photographs, and the last one opens the birthday surprise.
+
+The characters, ship, art and music are all original: drawn and synthesized in code, with no third-party assets.
+
+---
+
+## Quick start
+
+You need [Node.js](https://nodejs.org) 20 or newer.
+
+```bash
+npm install          # once
+npm run dev          # play while editing, at http://localhost:5173 (live reload)
+npm run build        # production build → dist/
+python app.py        # serve dist/ at http://localhost:8000   (or: npm run preview)
+```
+
+**Developer test mode:** open `?dev=1`, e.g. `http://localhost:5173/?dev=1`. This adds a Level Select to the main menu, lets **F9** solve the open mission, and exposes `window.__OF` for tests. Without it, missions can only be reached by finishing the earlier ones.
+
+---
+
+## Adding your photographs, messages and birthday letter
+
+**Everything personal lives in one file: [`public/birthday.config.js`](public/birthday.config.js).** You never touch the game code. The file is loaded at runtime, so after building you can also edit `dist/birthday.config.js` directly.
+
+### Photos
+1. Put your images in **`public/memories/`** (after building: `dist/memories/`).
+2. Write their names into the config:
+
+```js
+{ // Mission 1 · THE LAST SPARK
+  title: "Little Adventures",
+  mission: "",                                  // "" = use the mission's own name
+  date: "14 March 2024",
+  image: "memories/our-first-trip.jpg",         // main photograph (shown in the reveal)
+  gallery: ["memories/trip-2.jpg", "memories/trip-3.jpg"],   // more photos, any number
+  caption: "The day it rained all afternoon",
+  message: "Your message here.\n\nA blank line starts a new paragraph.",
+},
+```
+
+- JPG, PNG, WebP or SVG all work, portrait or landscape. Aspect ratios are always preserved, and every photo opens in a full-screen viewer with arrow and swipe navigation.
+- A missing or misspelled file never breaks anything. A holographic "PHOTO NOT FOUND" frame shows the file name so you can fix it.
+- The files `memories/memory-01.svg` … `memory-09.svg` and `letter.svg` are labelled placeholders. Replace them or point the config at your own files.
+- About 1600–2000 px on the long side keeps the game fast.
+
+### The 9 memories
+One unlocks per mission, in order: Mission 0 → memory 1, … Mission 8 → memory 9. Write them in the order you want her to read them.
+
+### The ending
+- `birthdayLine`: the line under "HAPPY BIRTHDAY, [NAME]".
+- `endingLine`: the final words over the stargazing scene.
+- `finalLetter: { title, message, signature, image }`: the letter behind **ONE MORE MEMORY?**
+
+### Everything else
+`herName`, `fromName`, `birthdayDate`, `gameTitle`, `gameSubtitle`, `tagline`, the robot names and colour, and optional songs (`music: { menu, explore, mission, final }`, files in `public/audio/`).
+
+---
+
+## The missions
+
+| # | Mission | Location | Challenge |
+|---|---|---|---|
+| 0 | First Contact | Observation Deck | Cinematic wake-up, then the boot-diagnostics console (tutorial) |
+| 1 | The Last Spark | Engineering Room | Rotate circuit tiles to route power, with a move budget and growing grids |
+| 2 | Fragments of Yesterday | Memory Archive | Memory sequences with timed recall, glitch distractors, shuffles and reverse rounds |
+| 3 | The Silent Code | Security Chamber | Read clue terminals and deduce the code (exactly one solution) |
+| 4 | Dance Through the Stars | External Airlock | Real-time asteroid flight with hull, checkpoints and stardust |
+| 5 | Lost in Transmission | Communications Room | Align frequency and phase bands through interference |
+| 6 | The Ghost in the Machine | Central Spaceship | Collect evidence across the ship, discard unreliable clues, accuse a suspect |
+| 7 | The Heart of Everything | Memory Core | Four stages: core circuit, final sequence, core tunnel, final transmission |
+| 8 | Forever Starts Here | Final Observation Deck | Align the Memory Core's rings, then the six-scene ending |
+
+**Every mission has:**
+- a cinematic title card (name, location, briefing, objectives)
+- real gameplay
+- results with an S–C rating and bonus objectives
+- a celebration, then the glowing fragment that becomes the photograph
+- the memory card, after which the memory is saved to the archive
+
+**The ending:**
+1. **The Reboot:** the camera visits the core as the ship lights up room by room.
+2. **The Reunion:** the two robots meet at the window.
+3. **The Memories:** every photo orbits them as a hologram.
+4. **The Birthday Surprise:** the photos fold into a heart around the birthday message.
+5. **The Final Letter:** the envelope "ONE MORE MEMORY?" opens into the letter.
+6. **The Ending:** the two of them watching the stars, with *Revisit our memories / Explore again / Main menu*.
+
+**The Memory Archive** opens from the main menu, the HUD (💗 or **Tab**), or the terminal inside the Memory Archive room. Floating holographic photos, mysterious silhouettes for locked memories, every photo gallery, ratings, achievements, and the birthday letter once she has earned it.
+
+**Difficulty** (default **Hard**) changes real mechanics:
+- puzzle size and rules, timers, attempts, distractors
+- drones: on Normal they only patrol; on Hard and Insane they spot her and hunt
+- how far she can see in the dark
+- hints, which are off on Insane
+
+Puzzles are generated and checked by solvers, so they are hard but never luck-based.
+
+**Controls:**
+
+| Action | Key |
+|---|---|
+| Move | **WASD** / arrows |
+| Interact | **E** |
+| Map | **M** |
+| Hint | **H** |
+| Memory Archive | **Tab** |
+| Pause | **Esc** |
+
+On phones there is a virtual joystick (drag on the left side) and **USE / MAP / ? / ❚❚** buttons. Progress, memories, keepsakes, achievements and settings save in the browser (localStorage).
+
+---
+
+## Deploying
+
+`npm run build` creates a static `dist/` folder with relative paths that works on any host:
+
+- **Netlify:** drag `dist/` onto <https://app.netlify.com/drop>.
+- **Vercel:** `npx vercel` (build command `npm run build`, output `dist`).
+- **GitHub Pages:** publish `dist/` (e.g. a `gh-pages` branch).
+
+Anyone with the link can see the photos, so don't publish anything you want to keep private.
+
+## Tests
+
+```bash
+npm test                              # 104 unit tests: puzzle generators + solvers, map, scoring, config
+npm run build && npm run test:e2e     # full browser playthrough (installed Edge; --channel chrome for Chrome)
+```
+
+The end-to-end run plays the production build from the title screen to the final scene on desktop, plus a phone pass. It covers 61 checks and saves screenshots to `test-results/e2e/`. `/lab.html?puzzle=<id>&diff=hard` (dev server) opens a single mission in isolation.
+
+## Project structure
+
+```
+public/birthday.config.js     ← your content (the only file you edit)
+public/memories/, public/audio/
+src/
+  main.js, game.js            game flow: missions, rewards, ending, saving
+  levels.js, achievements.js
+  core/      audio, input, save, difficulty, rng, config
+  world/     ship map, collision, map renderer, World (movement, companion, drones, lighting)
+  entities/  sprites.js (Luna, Bolt, drones)
+  missions/  missionPanel + CONTRACT.md, puzzles/<id>.js + .logic.js
+  ui/        HUD, dialogue, menus/title, mission cards, photos + viewer, memory reveal + archive, finale
+  styles/    tokens, base, ui, memories
+tests/unit, tests/e2e
+lab.html, src/lab.js          dev-only mission lab (not part of the build)
+_archive/                     the first version of the game, kept for reference only
+```
+
+## Known limitations
+- Fonts load from Google Fonts. Offline, the game falls back to system fonts.
+- Sound starts after the first key press or tap, as browsers require.
+- Saves are per browser and device.

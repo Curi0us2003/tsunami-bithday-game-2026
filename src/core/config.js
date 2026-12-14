@@ -5,45 +5,49 @@ const DEFAULTS = {
   herName: 'Captain',
   fromName: '',
   birthdayDate: '',
-  gameTitle: 'OPERATION: FOREVER',
-  gameSubtitle: 'Some memories are worth travelling across the universe for.',
+  gameTitle: 'ECHOES OF US',
+  gameSubtitle: 'A JOURNEY THROUGH OUR UNIVERSE',
+  tagline: 'Somewhere among the stars, every memory finds its way home.',
   shipName: 'THE LITTLE UNIVERSE',
   playerRobotName: 'Luna',
   companionRobotName: 'Bolt',
   playerAccentColor: '#ff6fb5',
   music: {},
   memories: [],
-  finalLetter: { title: 'Happy Birthday', message: '', signature: '', photo: '' },
-  gallery: [],
+  birthdayLine: "Across all the galaxies, all the stars, and all the possible universes... I'm glad I found you.",
+  endingLine: 'Every universe has its own story.\nThis one is my favourite.',
+  finalLetter: { title: 'Happy Birthday', message: '', signature: '', image: '' },
   credits: '',
 };
 
-export const MEMORY_COUNT = 8;
+export const MEMORY_COUNT = 9;
 
-function clean(v, fallback) {
-  return typeof v === 'string' && v.trim() ? v : fallback;
-}
+const clean = (v, fallback) => (typeof v === 'string' && v.trim() ? v : fallback);
+const list = (v) => (Array.isArray(v) ? v : typeof v === 'string' && v.trim() ? [v] : []).filter((x) => typeof x === 'string' && x.trim());
 
 export function loadConfig() {
   const raw = (typeof window !== 'undefined' && window.BIRTHDAY) || {};
   const cfg = { ...DEFAULTS, ...raw };
   cfg.music = { ...(raw.music || {}) };
   cfg.finalLetter = { ...DEFAULTS.finalLetter, ...(raw.finalLetter || {}) };
-  cfg.gallery = Array.isArray(raw.gallery) ? raw.gallery.filter((g) => g && g.photo) : [];
+  cfg.finalLetter.image = clean(cfg.finalLetter.image, clean(cfg.finalLetter.photo, ''));
   const mem = Array.isArray(raw.memories) ? raw.memories : [];
   cfg.memories = Array.from({ length: MEMORY_COUNT }, (_, i) => {
     const m = mem[i] || {};
+    const main = clean(m.image, clean(m.photo, ''));
+    const photos = [...new Set([main, ...list(m.gallery)].filter(Boolean))];
     return {
       title: clean(m.title, `Memory ${i + 1}`),
+      mission: clean(m.mission, ''),
       date: clean(m.date, ''),
-      photo: clean(m.photo, ''),
       caption: clean(m.caption, ''),
       message: clean(m.message, clean(m.text, '')),
+      photos, // [main, ...gallery]
     };
   });
-  cfg.playerRobotName = clean(cfg.playerRobotName, DEFAULTS.playerRobotName);
-  cfg.companionRobotName = clean(cfg.companionRobotName, DEFAULTS.companionRobotName);
-  cfg.herName = clean(cfg.herName, DEFAULTS.herName);
+  // older configs had a separate `gallery` list for the ending — keep those photos too
+  cfg.extraGallery = Array.isArray(raw.gallery) ? raw.gallery.filter((g) => g && g.photo) : [];
+  for (const k of ['playerRobotName', 'companionRobotName', 'herName', 'gameTitle', 'gameSubtitle', 'tagline', 'birthdayLine', 'endingLine']) cfg[k] = clean(cfg[k], DEFAULTS[k]);
   if (!/^#[0-9a-f]{3,8}$/i.test(cfg.playerAccentColor)) cfg.playerAccentColor = DEFAULTS.playerAccentColor;
   return cfg;
 }

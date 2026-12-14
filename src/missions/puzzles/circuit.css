@@ -1,0 +1,142 @@
+/* LEVEL 1 · Power Restoration — circuit rotation puzzle */
+.pz-circuit { --steel: #2a4a6a; --ck-cell: 1fr; display: flex; flex-direction: column; gap: 10px; user-select: none; -webkit-user-select: none; }
+
+/* readouts */
+.pz-circuit .ck-hud { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.pz-circuit .ck-read {
+  position: relative; padding: 6px 10px 7px; background: linear-gradient(180deg, rgba(20, 43, 68, 0.75), rgba(8, 19, 31, 0.9));
+  border: 1px solid var(--line); clip-path: var(--clip-sm); font-family: var(--font-mono);
+}
+.pz-circuit .ck-read span { display: block; font-size: 10px; letter-spacing: 2px; color: var(--muted); }
+.pz-circuit .ck-read b { display: block; font-size: 18px; font-weight: 400; color: var(--cyan); letter-spacing: 1px; text-shadow: 0 0 8px rgba(54, 226, 255, 0.45); }
+.pz-circuit .ck-read b.ok { color: var(--green); text-shadow: 0 0 10px rgba(70, 240, 160, 0.6); }
+.pz-circuit .ck-mbar { position: absolute; left: 10px; right: 10px; bottom: 3px; height: 2px; background: #03080f; }
+.pz-circuit .ck-mbar u { display: block; height: 100%; width: 100%; background: var(--cyan); transition: width 0.2s; }
+.pz-circuit .ck-moves.low b { color: var(--orange); text-shadow: 0 0 8px rgba(255, 154, 46, 0.6); }
+.pz-circuit .ck-moves.low .ck-mbar u { background: var(--orange); }
+.pz-circuit .ck-leakread.bad b { color: var(--red); text-shadow: 0 0 8px rgba(255, 77, 106, 0.55); }
+
+.pz-circuit .ck-rule {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 15px; color: var(--muted);
+  padding: 4px 10px; border-left: 3px solid var(--cyan); background: linear-gradient(90deg, rgba(54, 226, 255, 0.08), transparent 70%);
+}
+.pz-circuit .ck-rule b { color: var(--white); font-weight: 700; }
+.pz-circuit .ck-rule b.y { color: var(--yellow); }
+.pz-circuit .ck-rule b.c { color: var(--cyan); }
+.pz-circuit .ck-tag { font-family: var(--font-mono); font-size: 11px; letter-spacing: 2px; color: var(--cyan); border: 1px solid currentColor; padding: 1px 6px; }
+.pz-circuit .ck-rule-full { border-left-color: var(--orange); background: linear-gradient(90deg, rgba(255, 154, 46, 0.1), transparent 70%); }
+.pz-circuit .ck-rule-full .ck-tag { color: var(--orange); }
+
+/* board */
+.pz-circuit .ck-stage { position: relative; overflow-x: auto; padding: 4px 2px; }
+.pz-circuit .ck-board {
+  --n: 5;
+  position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 2px; margin: 0 auto;
+  width: min(100%, 520px, calc(100dvh - 410px)); min-width: 260px; aspect-ratio: 1; padding: 8px;
+  background:
+    linear-gradient(rgba(54, 226, 255, 0.05) 1px, transparent 1px) 0 0 / 20px 20px,
+    linear-gradient(90deg, rgba(54, 226, 255, 0.05) 1px, transparent 1px) 0 0 / 20px 20px,
+    #040b14;
+  border: 1px solid var(--line-hi); clip-path: var(--clip);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.7);
+}
+.pz-circuit.ck-touch .ck-board { min-width: min(calc(var(--n) * 44px + 16px + (var(--n) - 1) * 2px), 100%); }
+.pz-circuit .ck-board::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 3px);
+}
+.pz-circuit .ck-board.gen-on { border-color: var(--cyan); box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.7), 0 0 24px rgba(54, 226, 255, 0.15); }
+
+.pz-circuit .ck-tile {
+  position: relative; padding: 0; margin: 0; min-width: 0; min-height: 0; aspect-ratio: 1;
+  background: linear-gradient(145deg, #0c1a2a, #07111c); border: 1px solid #14273c; cursor: pointer;
+  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+  transition: background 0.15s, border-color 0.15s;
+  touch-action: manipulation;
+}
+.pz-circuit .ck-tile:hover { background: linear-gradient(145deg, #11253b, #0a1726); border-color: var(--line-hi); }
+.pz-circuit .ck-tile:focus-visible, .pz-circuit .ck-tile.cur { outline: none; border-color: var(--cyan); box-shadow: inset 0 0 0 2px rgba(54, 226, 255, 0.7); }
+.pz-circuit .ck-tile.ck-fixed { cursor: default; background: linear-gradient(145deg, #13202e, #0a121c); }
+.pz-circuit .ck-tile svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pz-circuit .ck-rot { transform-box: view-box; transform-origin: 50px 50px; transition: transform 0.16s cubic-bezier(.3, 1.4, .5, 1); }
+
+.pz-circuit .ck-case { fill: none; stroke: #050c15; stroke-width: 26; }
+.pz-circuit .ck-core { fill: none; stroke: var(--steel); stroke-width: 12; transition: stroke 0.2s; }
+.pz-circuit .ck-flow { fill: none; stroke: transparent; stroke-width: 4; stroke-dasharray: 8 14; }
+.pz-circuit .ck-node { fill: #0b1624; stroke: var(--steel); stroke-width: 5; }
+
+.pz-circuit .ck-tile.on .ck-core { stroke: var(--cyan); }
+.pz-circuit .ck-tile.on .ck-flow { stroke: #e9fdff; animation: ck-flow 0.7s linear infinite; }
+.pz-circuit .ck-tile.on .ck-node { stroke: var(--cyan); fill: #0d3446; }
+.pz-circuit .ck-tile.on svg { filter: drop-shadow(0 0 4px rgba(54, 226, 255, 0.7)); }
+.pz-circuit .ck-tile.on { background: linear-gradient(145deg, #0d2335, #081522); }
+@keyframes ck-flow { to { stroke-dashoffset: -44; } }
+
+/* leaks: powered open arm facing a dead end */
+.pz-circuit .ck-spark { display: none; }
+.pz-circuit .ck-tile.on .ck-spark.lk { display: inline; }
+.pz-circuit .ck-spark circle { fill: var(--red); filter: drop-shadow(0 0 5px var(--orange)); }
+.pz-circuit .ck-spark path { fill: none; stroke: var(--yellow); stroke-width: 2.5; stroke-linecap: round; animation: ck-spark 0.28s steps(2) infinite; }
+.pz-circuit .ck-tile.on.leak { border-color: rgba(255, 77, 106, 0.7); box-shadow: inset 0 0 12px rgba(255, 77, 106, 0.35); }
+@keyframes ck-spark { 50% { opacity: 0.15; transform: rotate(40deg); } }
+
+/* source & generator */
+.pz-circuit .ck-src polygon { fill: #2b2205; stroke: var(--yellow); stroke-width: 4; }
+.pz-circuit .ck-src path { fill: var(--yellow); }
+.pz-circuit .ck-source svg { filter: drop-shadow(0 0 6px rgba(255, 210, 74, 0.8)); }
+.pz-circuit .ck-source .ck-core { stroke: var(--yellow); }
+.pz-circuit .ck-gen-ring { fill: #0a1420; stroke: var(--steel); stroke-width: 5; }
+.pz-circuit .ck-rotor path { stroke: var(--steel); stroke-width: 4; stroke-linecap: round; }
+.pz-circuit .ck-rotor { transform-box: view-box; transform-origin: 50px 50px; }
+.pz-circuit .ck-gen-core { fill: #1d2a38; }
+.pz-circuit .ck-gen.on, .pz-circuit .ck-tile.ck-gen.on .ck-gen-ring { stroke: var(--cyan); }
+.pz-circuit .ck-tile.ck-gen.on .ck-rotor path { stroke: var(--cyan); }
+.pz-circuit .ck-tile.ck-gen.on .ck-rotor { animation: ck-spin 1.4s linear infinite; }
+.pz-circuit .ck-tile.ck-gen.on .ck-gen-core { fill: #fff; filter: drop-shadow(0 0 6px var(--cyan)); }
+.pz-circuit .ck-tile.ck-gen:not(.on) .ck-gen-core { animation: ck-blink 1.2s steps(2) infinite; fill: var(--red); }
+@keyframes ck-spin { to { transform: rotate(360deg); } }
+@keyframes ck-blink { 50% { fill: #3a1018; } }
+
+.pz-circuit .ck-tile.nope { animation: ck-nope 0.25s; }
+@keyframes ck-nope { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.pz-circuit .ck-tile.hinted { border-color: var(--yellow); box-shadow: inset 0 0 0 2px var(--yellow), inset 0 0 18px rgba(255, 210, 74, 0.5); animation: ck-hint 0.6s ease-in-out 5 alternate; }
+@keyframes ck-hint { to { box-shadow: inset 0 0 0 3px var(--yellow), inset 0 0 4px rgba(255, 210, 74, 0.1); } }
+
+.pz-circuit .ck-board.solved .ck-tile.on { animation: ck-surge 0.9s ease-out; }
+@keyframes ck-surge { 0% { background: #1d6a86; } 100% { background: linear-gradient(145deg, #0d2335, #081522); } }
+.pz-circuit .ck-board.reset { animation: ck-glitch 0.5s steps(3); }
+@keyframes ck-glitch { 33% { transform: translateX(4px) skewX(-2deg); filter: hue-rotate(140deg); } 66% { transform: translateX(-3px); } }
+
+.pz-circuit .ck-banner {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; pointer-events: none;
+  font-family: var(--font-display); font-weight: 800; letter-spacing: 3px; font-size: clamp(13px, 2.6vw, 18px); text-align: center;
+  padding: 10px 18px; background: rgba(3, 8, 15, 0.9); border: 2px solid currentColor; clip-path: var(--clip-sm); white-space: nowrap; max-width: 92%;
+  white-space: normal;
+}
+.pz-circuit .ck-banner.ok { color: var(--green); }
+.pz-circuit .ck-banner.bad { color: var(--red); }
+.pz-circuit .ck-banner.show { animation: ck-pop 0.35s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes ck-pop { from { transform: translate(-50%, -50%) scale(1.6); opacity: 0; } }
+
+.pz-circuit .ck-ctrl { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pz-circuit .ck-dir { min-height: 44px; }
+.pz-circuit .ck-legend { font-family: var(--font-mono); font-size: 12px; color: var(--muted); letter-spacing: 1px; }
+
+@media (max-width: 560px) {
+  .pz-circuit { gap: 7px; }
+  .pz-circuit .ck-hud { gap: 4px; }
+  .pz-circuit .ck-read { padding: 4px 6px 6px; }
+  .pz-circuit .ck-read span { font-size: 9px; letter-spacing: 0.5px; white-space: nowrap; overflow: hidden; }
+  .pz-circuit .ck-read b { font-size: 15px; }
+  .pz-circuit .ck-mbar { left: 6px; right: 6px; }
+  .pz-circuit .ck-rule { font-size: 13px; gap: 6px; }
+  .pz-circuit .ck-legend { font-size: 11px; }
+  .pz-circuit .ck-board { width: 100%; padding: 5px; }
+  .pz-circuit .ck-banner { white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pz-circuit .ck-tile.on .ck-flow, .pz-circuit .ck-tile.ck-gen.on .ck-rotor, .pz-circuit .ck-spark path,
+  .pz-circuit .ck-board.solved .ck-tile.on, .pz-circuit .ck-board.reset, .pz-circuit .ck-banner.show,
+  .pz-circuit .ck-tile.ck-gen:not(.on) .ck-gen-core { animation: none; }
+  .pz-circuit .ck-rot { transition: none; }
+}

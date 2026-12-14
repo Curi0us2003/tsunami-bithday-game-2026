@@ -96,8 +96,10 @@ function popcount(bits) {
   for (let w = 0; w < bits.length; w++) { let v = bits[w]; v -= (v >>> 1) & 0x55555555; v = (v & 0x33333333) + ((v >>> 2) & 0x33333333); n += (((v + (v >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24; }
   return n;
 }
-function andAll(list, words) {
+function andAll(list, words, count = words * 32) {
   const out = new Uint32Array(words).fill(0xffffffff);
+  const tail = words * 32 - count;
+  if (tail > 0) out[words - 1] = 0xffffffff >>> tail;
   for (const b of list) for (let w = 0; w < words; w++) out[w] &= b[w];
   return out;
 }
@@ -149,7 +151,7 @@ export function solve(clues, L) {
 }
 export function countSolutions(clues, L) {
   const sp = codeSpace(L);
-  return popcount(andAll(clues.map((c) => bitsetFor(c, sp)), sp.words));
+  return popcount(andAll(clues.map((c) => bitsetFor(c, sp)), sp.words, sp.count));
 }
 
 // ---------------------------------------------------------------- clue pool
@@ -351,6 +353,21 @@ export function prepare(difficulty = 'hard', rng, variant = 'standard') {
   };
 }
 
+// ---------------------------------------------------------------- mount data
+/** which clue terminals are readable given ctx.data (exported for tests) */
+export function readState(data, fallback) {
+  let prepared = data && data.prepared;
+  let collected = data && data.collected;
+  if (!prepared || prepared.kind !== 'codebreaker' || !Array.isArray(prepared.clues)) {
+    prepared = fallback();
+    if (!Array.isArray(collected)) collected = prepared.collectibles.map((c) => c.id);
+  }
+  const have = new Set(Array.isArray(collected) ? collected : []);
+  const read = prepared.clues.filter((c) => have.has(c.id));
+  const missing = prepared.clues.filter((c) => !have.has(c.id)).map((c) => c.terminal);
+  return { prepared, read, missing, isRead: (c) => have.has(c.id) };
+}
+
 // ---------------------------------------------------------------- hints
 /**
  * Find one valid deduction step for the player.
@@ -364,7 +381,7 @@ export function prepare(difficulty = 'hard', rng, variant = 'standard') {
 export function findDeduction(clues, L, crossed = [], code = null, missing = []) {
   const sp = codeSpace(L);
   const bits = clues.map((c) => bitsetFor(c, sp));
-  const all = andAll(bits, sp.words);
+  const all = andAll(bits, sp.words, sp.count);
   const possible = slotMasksOf(all, sp);
   const n = popcount(all);
   const cx = (i) => crossed[i] || 0;
@@ -394,7 +411,7 @@ export function findDeduction(clues, L, crossed = [], code = null, missing = [])
     return { kind: 'all', slot: i, digit: d, text: `Taking all your clues together, ${d} can't sit in ${slot(i)} — try each remaining digit there against every log.` };
   }
   if (n === 1) return { kind: 'done', text: 'Your grid already narrows it to a single code — read it off and transmit.' };
-  if (missing.length) return { kind: 'missing', text: `Terminal ${missing[0]} hasn't been read yet — head back into the Navigation Chamber; the code isn't pinned down without it.` };
+  if (missing.length) return { kind: 'missing', text: `Terminal ${missing[0]} hasn't been read yet — head back into the Security Chamber; the code isn't pinned down without it.` };
   return { kind: 'stuck', text: `${n} codes still fit. Try assuming a digit for one slot and see which clue breaks.` };
 }
 const ref = (c) => (c.label.startsWith('Probe') ? c.label : `the ${c.label} (terminal ${c.terminal})`);

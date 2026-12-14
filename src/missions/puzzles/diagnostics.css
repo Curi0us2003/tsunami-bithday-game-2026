@@ -1,0 +1,110 @@
+/* LEVEL 0 · Boot Diagnostics (Medical Bay tutorial console) */
+.pz-diagnostics { display: flex; flex-direction: column; gap: 12px; user-select: none; -webkit-user-select: none; }
+
+/* Bolt's terminal line */
+.pz-diagnostics .dg-bolt {
+  display: flex; align-items: baseline; gap: 10px; min-height: 48px; padding: 8px 12px;
+  font-family: var(--font-mono); font-size: 14px; color: var(--yellow); line-height: 1.35;
+  background: linear-gradient(90deg, rgba(255, 210, 74, 0.09), rgba(3, 10, 18, 0.9) 60%); border: 1px solid rgba(255, 210, 74, 0.35);
+}
+.pz-diagnostics .dg-who { flex: none; letter-spacing: 2px; color: var(--yellow); text-shadow: 0 0 8px rgba(255, 210, 74, 0.5); }
+.pz-diagnostics .dg-say { color: #ffe9a8; }
+.pz-diagnostics .dg-bolt[data-mood="sad"] { border-color: rgba(255, 77, 106, 0.55); }
+.pz-diagnostics .dg-bolt[data-mood="sad"] .dg-say { color: #ffb3bf; }
+.pz-diagnostics .dg-bolt[data-mood="happy"] { border-color: rgba(70, 240, 160, 0.5); }
+.pz-diagnostics .dg-bolt[data-mood="happy"] .dg-say { color: #b8ffd9; }
+.pz-diagnostics .dg-caret { width: 8px; height: 14px; background: var(--yellow); align-self: center; animation: dg-caret 1s steps(2) infinite; }
+@keyframes dg-caret { 50% { opacity: 0; } }
+
+.pz-diagnostics .dg-steps { display: flex; gap: 8px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 2px; color: #3e5f7e; }
+.pz-diagnostics .dg-step { flex: 1; padding: 4px 8px; border-bottom: 2px solid #1a3350; }
+.pz-diagnostics .dg-step b { font-weight: 400; margin-right: 6px; }
+.pz-diagnostics .dg-step.on { color: var(--cyan); border-bottom-color: var(--cyan); }
+.pz-diagnostics .dg-step.done { color: var(--green); border-bottom-color: var(--green); }
+
+/* switch bank */
+.pz-diagnostics .dg-bank {
+  display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 8px; padding: 10px;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.2) 0 1px, transparent 1px 3px), #050d17;
+  border: 1px solid var(--line-hi); clip-path: var(--clip);
+}
+.pz-diagnostics .dg-sw {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 150px; padding: 10px 4px 8px;
+  color: var(--muted); background: linear-gradient(180deg, #0f2134, #08131f); border: 1px solid var(--line); cursor: pointer;
+  clip-path: var(--clip-sm); transition: border-color 0.15s, background 0.15s; touch-action: manipulation;
+}
+.pz-diagnostics .dg-sw:hover { border-color: var(--line-hi); background: linear-gradient(180deg, #132a42, #0a1828); }
+.pz-diagnostics .dg-sw:focus-visible { outline: none; border-color: var(--cyan); box-shadow: inset 0 0 0 2px rgba(54, 226, 255, 0.6); }
+.pz-diagnostics.dg-playing .dg-sw { cursor: wait; }
+
+.pz-diagnostics .dg-lamp {
+  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #2a3542, #0b1119); border: 2px solid #22354a;
+  font-family: var(--font-display); font-size: 14px; color: transparent; transition: background 0.12s, box-shadow 0.12s;
+}
+.pz-diagnostics .dg-lamp b { font-weight: 800; }
+.pz-diagnostics.dg-steady .dg-sw:not(.on) .dg-lamp { color: #2b1d00; background: radial-gradient(circle at 40% 35%, #ffe28a, var(--yellow) 55%, #8a6400); border-color: #6b5000; box-shadow: 0 0 10px rgba(255, 210, 74, 0.55); }
+.pz-diagnostics .dg-sw.cue .dg-lamp { color: #00222c; background: radial-gradient(circle at 40% 35%, #fff, var(--cyan) 60%, #0b6378); border-color: var(--cyan); box-shadow: 0 0 18px var(--cyan), 0 0 40px rgba(54, 226, 255, 0.4); }
+.pz-diagnostics .dg-sw.on .dg-lamp { background: radial-gradient(circle at 40% 35%, #d8ffe9, var(--green) 55%, #0f6a42); border-color: var(--green); box-shadow: 0 0 12px rgba(70, 240, 160, 0.7); }
+.pz-diagnostics.dg-pulse .dg-sw:not(.on) .dg-lamp { animation: dg-pulse 0.3s ease-in-out 3 alternate; }
+@keyframes dg-pulse { to { transform: scale(1.25); box-shadow: 0 0 22px var(--yellow); } }
+
+/* lever */
+.pz-diagnostics .dg-slot { position: relative; width: 18px; height: 46px; background: #02070d; border: 1px solid #1d324a; box-shadow: inset 0 0 6px #000; }
+.pz-diagnostics .dg-knob {
+  position: absolute; left: -6px; right: -6px; bottom: 2px; height: 14px; background: linear-gradient(180deg, #6d8aa6, #2f4660);
+  border: 1px solid #8fb0c8; transition: bottom 0.16s cubic-bezier(.3, 1.6, .5, 1), background 0.15s;
+}
+.pz-diagnostics .dg-sw.on .dg-knob { bottom: 28px; background: linear-gradient(180deg, #b6ffd9, var(--green)); border-color: #d8ffe9; box-shadow: 0 0 10px rgba(70, 240, 160, 0.6); }
+.pz-diagnostics .dg-name { font-family: var(--font-display); font-size: 10.5px; font-weight: 700; letter-spacing: 1px; color: var(--white); text-align: center; line-height: 1.2; }
+.pz-diagnostics .dg-code { font-family: var(--font-mono); font-size: 10px; color: #4f7395; }
+.pz-diagnostics .dg-st { font-family: var(--font-mono); font-size: 10px; letter-spacing: 1.5px; color: var(--red); }
+.pz-diagnostics .dg-sw.on .dg-st { color: var(--green); }
+.pz-diagnostics .dg-sw.on { border-color: rgba(70, 240, 160, 0.55); }
+.pz-diagnostics .dg-sw.err { animation: dg-err 0.45s; }
+@keyframes dg-err { 0%, 70% { background: rgba(255, 77, 106, 0.45); border-color: var(--red); } 20% { transform: translateX(-4px); } 45% { transform: translateX(4px); } }
+.pz-diagnostics .dg-sw.hinted { border-color: var(--yellow); animation: dg-hint 0.5s ease-in-out 6 alternate; }
+@keyframes dg-hint { to { box-shadow: inset 0 0 0 2px var(--yellow), inset 0 0 20px rgba(255, 210, 74, 0.35); } }
+
+.pz-diagnostics .dg-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pz-diagnostics .dg-show { min-height: 44px; }
+.pz-diagnostics .dg-tip { font-family: var(--font-mono); font-size: 12px; color: var(--yellow); letter-spacing: 1px; }
+.pz-diagnostics .dg-count { font-family: var(--font-mono); font-size: 12px; letter-spacing: 2px; color: var(--muted); }
+.pz-diagnostics .dg-count b { font-weight: 400; font-size: 18px; color: var(--cyan); margin-left: 6px; }
+
+/* boot */
+.pz-diagnostics .dg-boot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; transition: opacity 0.2s; }
+.pz-diagnostics .dg-boot.locked { opacity: 0.35; }
+.pz-diagnostics .dg-hold {
+  position: relative; flex: 1 1 240px; min-height: 64px; overflow: hidden; cursor: pointer;
+  font-family: var(--font-display); font-size: 17px; font-weight: 800; letter-spacing: 4px; color: var(--white);
+  background: #0b2232; border: 2px solid var(--cyan); clip-path: var(--clip); touch-action: none;
+}
+.pz-diagnostics .dg-hold:disabled { cursor: not-allowed; border-color: var(--line-hi); color: var(--muted); }
+.pz-diagnostics .dg-boot:not(.locked) .dg-hold:not(.held) { animation: dg-ready 1.2s ease-in-out infinite; }
+@keyframes dg-ready { 50% { box-shadow: inset 0 0 26px rgba(54, 226, 255, 0.35); } }
+.pz-diagnostics .dg-hold:focus-visible { outline: none; box-shadow: inset 0 0 0 2px #fff; }
+.pz-diagnostics .dg-fill { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, #0f6c86, var(--cyan)); }
+.pz-diagnostics .dg-hold.held { border-color: #fff; }
+.pz-diagnostics .dg-hold-txt { position: relative; text-shadow: 0 0 10px rgba(0, 0, 0, 0.8); }
+.pz-diagnostics .dg-gauge { flex: 1 1 160px; display: flex; flex-direction: column; gap: 4px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 2px; color: var(--muted); }
+.pz-diagnostics .dg-gauge i { display: block; height: 6px; width: 0; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+.pz-diagnostics .dg-gauge b { font-weight: 400; color: var(--cyan); }
+.pz-diagnostics.booted .dg-hold { border-color: var(--green); }
+.pz-diagnostics.booted .dg-fill { background: linear-gradient(90deg, #0f6a42, var(--green)); }
+
+@media (max-width: 560px) {
+  .pz-diagnostics .dg-bank { grid-template-columns: repeat(var(--pc), 1fr); padding: 6px; gap: 6px; }
+  .pz-diagnostics .dg-sw { min-height: 112px; gap: 4px; padding: 8px 2px 6px; }
+  .pz-diagnostics .dg-slot { height: 36px; }
+  .pz-diagnostics .dg-sw.on .dg-knob { bottom: 18px; }
+  .pz-diagnostics .dg-lamp { width: 26px; height: 26px; }
+  .pz-diagnostics .dg-steps { font-size: 10px; letter-spacing: 1px; }
+  .pz-diagnostics .dg-hold { min-height: 56px; font-size: 15px; }
+  .pz-diagnostics .dg-bolt { font-size: 13px; min-height: 60px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pz-diagnostics .dg-caret, .pz-diagnostics .dg-boot:not(.locked) .dg-hold:not(.held), .pz-diagnostics.dg-pulse .dg-sw:not(.on) .dg-lamp,
+  .pz-diagnostics .dg-sw.err, .pz-diagnostics .dg-sw.hinted { animation: none; }
+  .pz-diagnostics .dg-knob { transition: none; }
+}

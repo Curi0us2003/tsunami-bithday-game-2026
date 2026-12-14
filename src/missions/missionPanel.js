@@ -210,7 +210,7 @@ export function openMission(o) {
 
   function onKey(e) {
     if (closed) return;
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!finished) pause(!paused); return; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!finished) pause(!paused); return; }
     if (paused || finished) return;
     if ((e.key === 'h' || e.key === 'H') && !e.repeat && !(e.target instanceof HTMLInputElement)) { askHint(); e.preventDefault(); return; }
     instance?.onKey?.(e);

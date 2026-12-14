@@ -14,6 +14,7 @@ export function freshSave(difficulty = 'hard') {
     level: 0,               // current level index (0..8)
     completed: {},          // { [levelIndex]: result }
     memories: [],           // unlocked memory indices
+    keepsakes: [],          // hidden keepsakes picked up
     achievements: {},       // { id: timestamp }
     stats: { boltPets: 0, hits: 0, restarts: 0, observationVisited: false, playSeconds: 0 },
     levelState: {},         // per-level world state (prepared puzzles, collected clues, stage)
@@ -35,6 +36,7 @@ export function loadSave() {
       stats: { ...base.stats, ...(s.stats || {}) },
       settings: { ...DEFAULT_SETTINGS, ...(s.settings || {}) },
       memories: Array.isArray(s.memories) ? s.memories : [],
+      keepsakes: Array.isArray(s.keepsakes) ? s.keepsakes : [],
       completed: s.completed || {},
       achievements: s.achievements || {},
       levelState: s.levelState || {},

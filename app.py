@@ -1,25 +1,31 @@
-"""Tiny local server for the birthday mission game.
+"""Play ECHOES OF US locally.
 
-Run:  python app.py   -> opens http://localhost:8000
-The game itself is fully static (everything lives in ./static), so you can
-also host the static folder on GitHub Pages / Netlify to send her a link.
+    python app.py            -> serves the production build in ./dist at http://localhost:8000
+
+The game is a static website. Build it once with `npm install` + `npm run build`
+(see README.md). For development with live reload use `npm run dev` instead.
 """
 import functools
 import http.server
 import os
+import sys
 import threading
 import webbrowser
 
 PORT = 8000
-HOST = "127.0.0.1"  # change to "0.0.0.0" to open it from your phone on the same Wi-Fi
-STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+HOST = "127.0.0.1"  # use "0.0.0.0" to open it from a phone on the same Wi-Fi
+ROOT = os.path.dirname(os.path.abspath(__file__))
+DIST = os.path.join(ROOT, "dist")
 
 
 def main():
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=STATIC_DIR)
+    if not os.path.exists(os.path.join(DIST, "index.html")):
+        print("No build found. Run these once in this folder:\n\n    npm install\n    npm run build\n\nthen run python app.py again.")
+        sys.exit(1)
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=DIST)
     with http.server.ThreadingHTTPServer((HOST, PORT), handler) as httpd:
         url = f"http://localhost:{PORT}"
-        print(f"Birthday mission running at {url}  (Ctrl+C to stop)")
+        print(f"ECHOES OF US is running at {url}  (Ctrl+C to stop)")
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
         try:
             httpd.serve_forever()

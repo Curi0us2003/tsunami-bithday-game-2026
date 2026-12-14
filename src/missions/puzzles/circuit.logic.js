@@ -54,7 +54,7 @@ export const PARAMS = {
   },
   insane: {
     rounds: [6, 7, 8], rule: 'full', budgetFactor: 1.35, budgetExtra: 3,
-    timer: [110, 160, 220], timerExpiry: 'fail', outOfMoves: 'fail', damage: 12,
+    timer: [120, 180, 240], timerExpiry: 'fail', outOfMoves: 'fail', damage: 12,
   },
   final: {
     normal: { rounds: [8], rule: 'full', budgetFactor: 1.8, budgetExtra: 8, timer: null, timerExpiry: 'reset', outOfMoves: 'reset', damage: 5 },

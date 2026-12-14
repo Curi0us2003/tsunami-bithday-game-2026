@@ -2,9 +2,9 @@
 //
 //              [Observation Deck]          [Communications]
 //                      |                          |
-//  [Medical Bay] — [Command Center] ———— [Data Archive]
+//  [Medical Bay] — [Command Center] ———— [Memory Archive]
 //        |                 |                      |
-//  [Engineering] —— [Memory Core] ———— [Navigation] —— [External Airlock]
+//  [Engineering] —— [Memory Core] ———— [Security Chamber] —— [External Airlock]
 //
 // Doors unlock as levels progress (`unlock` = level index that opens it).
 
@@ -12,23 +12,23 @@ export const ROOMS = [
   { id: 'medbay', name: 'Medical Bay', x: 200, y: 600, w: 360, h: 300, base: '#2b4a5c', tile: '#33576b', lamp: '150,230,255' },
   { id: 'command', name: 'Command Center', x: 900, y: 560, w: 500, h: 380, base: '#2c3450', tile: '#343d5c', lamp: '170,200,255' },
   { id: 'observation', name: 'Observation Deck', x: 860, y: 100, w: 580, h: 260, base: '#252b47', tile: '#2c3354', lamp: '200,170,255', window: true },
-  { id: 'archive', name: 'Data Archive', x: 1740, y: 600, w: 360, h: 300, base: '#2b2b48', tile: '#333356', lamp: '140,170,255' },
+  { id: 'archive', name: 'Memory Archive', x: 1740, y: 600, w: 360, h: 300, base: '#2b2b48', tile: '#333356', lamp: '140,170,255' },
   { id: 'comms', name: 'Communications', x: 1740, y: 120, w: 360, h: 280, base: '#33305a', tile: '#3b386a', lamp: '190,150,255', window: true },
   { id: 'core', name: 'Memory Core', x: 900, y: 1240, w: 500, h: 400, base: '#2a2338', tile: '#322a44', lamp: '255,140,200' },
   { id: 'engineering', name: 'Engineering', x: 200, y: 1260, w: 360, h: 340, base: '#46362e', tile: '#523f35', lamp: '255,190,120' },
-  { id: 'navigation', name: 'Navigation', x: 1740, y: 1240, w: 360, h: 320, base: '#23403f', tile: '#2a4b49', lamp: '120,255,220', window: true },
+  { id: 'navigation', name: 'Security Chamber', x: 1740, y: 1240, w: 360, h: 320, base: '#23403f', tile: '#2a4b49', lamp: '120,255,220', window: true },
   { id: 'airlock', name: 'External Airlock', x: 2380, y: 1300, w: 240, h: 200, base: '#383a44', tile: '#40434f', lamp: '255,170,90' },
 ];
 
 // halls: a door sits at the middle of each hall
 export const HALLS = [
   { id: 'h_med_eng', x: 340, y: 900, w: 80, h: 360, unlock: 1, link: ['medbay', 'engineering'] },
-  { id: 'h_med_cmd', x: 560, y: 720, w: 340, h: 80, unlock: 2, link: ['medbay', 'command'] },
+  { id: 'h_med_cmd', x: 560, y: 720, w: 340, h: 80, unlock: 1, link: ['medbay', 'command'] },
   { id: 'h_cmd_arc', x: 1400, y: 720, w: 340, h: 80, unlock: 2, link: ['command', 'archive'] },
   { id: 'h_arc_nav', x: 1880, y: 900, w: 80, h: 340, unlock: 3, link: ['archive', 'navigation'] },
   { id: 'h_nav_air', x: 2100, y: 1360, w: 280, h: 80, unlock: 4, link: ['navigation', 'airlock'] },
   { id: 'h_arc_comms', x: 1880, y: 400, w: 80, h: 200, unlock: 5, link: ['comms', 'archive'] },
-  { id: 'h_cmd_obs', x: 1110, y: 360, w: 80, h: 200, unlock: 6, link: ['observation', 'command'] },
+  { id: 'h_cmd_obs', x: 1110, y: 360, w: 80, h: 200, unlock: 1, link: ['observation', 'command'] },
   { id: 'h_cmd_core', x: 1110, y: 940, w: 80, h: 300, unlock: 7, link: ['command', 'core'] },
   { id: 'h_eng_core', x: 560, y: 1400, w: 340, h: 80, unlock: 7, link: ['engineering', 'core'] },
   { id: 'h_core_nav', x: 1400, y: 1400, w: 340, h: 80, unlock: 7, link: ['core', 'navigation'] },
@@ -72,7 +72,7 @@ export const PROPS = [
 
 // mission consoles (one per level; Level 7 has five stage consoles)
 export const STATIONS = {
-  diagnostics: { x: 480, y: 632, room: 'medbay' },
+  diagnostics: { x: 1000, y: 132, room: 'observation' },
   circuit: { x: 500, y: 1292, room: 'engineering' },
   memorySequence: { x: 2050, y: 632, room: 'archive' },
   codebreaker: { x: 1800, y: 1272, room: 'navigation' },
@@ -83,13 +83,29 @@ export const STATIONS = {
   core2: { x: 1335, y: 1300, room: 'core' },
   core3: { x: 965, y: 1580, room: 'core' },
   core4: { x: 1335, y: 1580, room: 'core' },
-  core5: { x: 1150, y: 1600, room: 'core' },
+  heart: { x: 1290, y: 132, room: 'observation' },
 };
 
-// Level 3 clue terminals (Navigation)
+// The in-world Memory Archive terminal (opens the archive room)
+export const ARCHIVE_TERMINAL = { x: 1800, y: 614, room: 'archive' };
+
+// Hidden keepsakes the companion sniffs out (one per room, found by walking near with him)
+export const KEEPSAKES = [
+  { id: 'k-obs', room: 'observation', x: 1420, y: 330, name: 'a paper star' },
+  { id: 'k-med', room: 'medbay', x: 520, y: 650, name: 'a tiny bandage with a heart on it' },
+  { id: 'k-eng', room: 'engineering', x: 300, y: 1360, name: "a polished bolt (he insists it's a gift)" },
+  { id: 'k-cmd', room: 'command', x: 1370, y: 905, name: "a captain's pin" },
+  { id: 'k-arc', room: 'archive', x: 1775, y: 780, name: 'a ticket stub from somewhere far away' },
+  { id: 'k-nav', room: 'navigation', x: 2060, y: 1420, name: 'a compass that always points to you' },
+  { id: 'k-com', room: 'comms', x: 2000, y: 375, name: 'a recorded "hello" on loop' },
+  { id: 'k-air', room: 'airlock', x: 2590, y: 1330, name: 'a piece of stardust in a jar' },
+  { id: 'k-core', room: 'core', x: 925, y: 1440, name: 'a warm little spark' },
+];
+
+// Level 3 clue terminals (Security Chamber)
 export const CLUE_SPOTS = [
   { x: 2040, y: 1268 }, { x: 2076, y: 1310 }, { x: 2076, y: 1500 }, { x: 2000, y: 1536 },
-  { x: 1850, y: 1536 }, { x: 1764, y: 1530 }, { x: 1764, y: 1330 }, { x: 1880, y: 1268 },
+  { x: 1850, y: 1536 }, { x: 1764, y: 1530 }, { x: 1764, y: 1372 }, { x: 1890, y: 1268 },
 ];
 
 // Level 6 evidence spots per room
@@ -132,4 +148,3 @@ export const WORLD = (() => {
 })();
 
 export const roomAt = (x, y) => ROOMS.find((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) || null;
-export const roomById = (id) => ROOMS.find((r) => r.id === id);
