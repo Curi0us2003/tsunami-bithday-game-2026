@@ -11,8 +11,10 @@ The characters, ship, art and music are all original: drawn and synthesized in c
 
 ## Quick start (no coding needed, Windows)
 
-1. Double-click **`1 - Install.bat`** once. It installs Node.js if needed, then the game's parts, and builds the game.
-2. Double-click **`2 - Play.bat`** whenever you want to play. The game opens in a browser tab; keep the small black window open while playing.
+Double-click **`Echoes of Us.bat`**. That's it.
+
+- **First time:** it installs what's missing (Node.js and the game's parts), builds the game and opens it. It needs internet and takes a few minutes.
+- **After that:** it skips setup and opens the game in a browser tab within seconds. Keep the small black window open while playing.
 
 See `HOW TO PLAY.txt` for the plain-language version.
 

@@ -50,4 +50,4 @@ function listen(port, triesLeft = 10) {
 
 stat(join(ROOT, 'index.html'))
   .then(() => listen(8000))
-  .catch(() => { console.error('The game has not been built yet. Run "1 - Install.bat" first.'); process.exit(1); });
+  .catch(() => { console.error('The game has not been built yet. Double-click "Echoes of Us.bat" to set it up.'); process.exit(1); });

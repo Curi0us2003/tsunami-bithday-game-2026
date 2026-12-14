@@ -1,18 +1,18 @@
 ECHOES OF US - how to play
 ==========================
 
-You don't need any coding knowledge. Just double-click two files.
+You don't need any coding knowledge. There is just one file.
 
-FIRST TIME ONLY
-  Double-click "1 - Install.bat"
-  - It installs everything the game needs (Node.js and the game's parts).
+  Double-click "Echoes of Us.bat"
+
+THE FIRST TIME
+  - It sets everything up by itself (Node.js and the game's parts).
   - If Windows asks for permission, click Yes.
-  - Wait until it says "All done!", then press any key.
-  - Needs an internet connection.
+  - It needs an internet connection and can take a few minutes.
+  - When it's ready, the game opens in your browser.
 
-EVERY TIME YOU WANT TO PLAY
-  Double-click "2 - Play.bat"
-  - The game opens in a new browser tab.
+EVERY TIME AFTER THAT
+  - The game opens in a new browser tab within a few seconds.
   - Keep the small black window open while playing.
   - When you're done, close the browser tab and the black window.
 
@@ -27,5 +27,5 @@ Progress is saved automatically in the browser.
 
 Personalising it (photos, messages, the letter)
   Edit "public\birthday.config.js" with Notepad and put your photos in
-  "public\memories\". The next time you run "2 - Play.bat" the changes are
-  included automatically. (See README.md for details.)
+  "public\memories\". The next time you open "Echoes of Us.bat" the changes
+  are included automatically. (See README.md for details.)
