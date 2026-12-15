@@ -5,6 +5,7 @@ import { makeCollider } from './collision.js';
 import { buildMapLayer } from './mapRenderer.js';
 import { drawLuna, lunaThruster, drawBolt, drawDrone, rr, heart } from '../entities/sprites.js';
 import { audio } from '../core/audio.js';
+import { drawBubble } from './bubble.js';
 
 const TAU = Math.PI * 2;
 const PLAYER_R = 15;
@@ -126,6 +127,12 @@ export class World {
     this.setBoltMood(mood, dur);
     audio.sfx(mood === 'sad' ? 'boltSad' : 'bolt');
   }
+  /** Luna's own speech bubble (pink) */
+  lunaSay(text, mood = 'happy', dur = 3.5) {
+    this.player.say = { text, t: dur, max: dur };
+    this.setPlayerMood(mood, dur);
+    audio.sfx('luna');
+  }
   setBoltMood(mood, dur = 3) { this.bolt.mood = mood; this.bolt.moodT = dur; }
   setPlayerMood(mood, dur = 2.5) { this.player.mood = mood; this.player.moodT = dur; }
   /** scripted walk through waypoints; hooks.onBoltArrived fires at the end */
@@ -149,6 +156,7 @@ export class World {
       if (R.t > 0.4 + R.order.length * 0.6 + 1) { this.reboot = null; this.roomLamp = ROOMS.map(() => 1); }
     }
     if (p.moodT > 0 && (p.moodT -= dt) <= 0) p.mood = 'normal';
+    if (p.say && (p.say.t -= dt) <= 0) p.say = null;
     // lights ease toward target
     const L = this.light, T = this.lightTarget;
     L.dark += (T.dark - L.dark) * Math.min(1, dt * (this.reboot ? 0.35 : 1.4));
@@ -706,24 +714,12 @@ export class World {
       const pw = c.measureText(label).width + 40;
       prompt = { x: n.x - pw / 2, y: n.y - (n.type === 'bolt' ? 92 : 56), w: pw, h: 22 };
     }
-    // Bolt speech bubble
-    const b = this.bolt;
-    if (b.say) {
-      const a = Math.min(1, b.say.t * 3, (b.say.max - b.say.t) * 6);
-      c.globalAlpha = a;
-      c.font = '600 13px Rajdhani, sans-serif';
-      const lines = wrap(c, b.say.text, 210);
-      const w = Math.max(...lines.map((l) => c.measureText(l).width)) + 20, h = lines.length * 16 + 12;
-      const x = b.x - w / 2;
-      let y = b.y - 64 - h;
-      // never sit on top of the "E" prompt: lift the bubble above it
-      if (prompt && x < prompt.x + prompt.w && x + w > prompt.x && y < prompt.y + prompt.h + 10 && y + h + 8 > prompt.y) y = prompt.y - 10 - h;
-      c.fillStyle = 'rgba(8,14,26,.92)'; rr(c, x, y, w, h, 6); c.fill();
-      c.strokeStyle = 'rgba(255,192,107,.8)'; c.lineWidth = 1.5; c.stroke();
-      c.beginPath(); c.moveTo(b.x - 6, y + h); c.lineTo(b.x, y + h + 8); c.lineTo(b.x + 6, y + h); c.closePath(); c.fillStyle = 'rgba(8,14,26,.92)'; c.fill();
-      c.fillStyle = '#ffe3bf'; c.textAlign = 'left'; c.textBaseline = 'top';
-      lines.forEach((l, i) => c.fillText(l, x + 10, y + 7 + i * 16));
-      c.globalAlpha = 1;
+    // speech bubbles (Bolt, then Luna — each dodges the prompt and the other bubble)
+    const avoid = prompt ? [prompt] : [];
+    for (const [who, o, tip] of [['bolt', this.bolt, this.bolt.y - 56], ['luna', this.player, this.player.y - 46]]) {
+      if (!o.say) continue;
+      const a = Math.min(1, o.say.t * 3, (o.say.max - o.say.t) * 6);
+      avoid.push(drawBubble(c, { x: o.x, tipY: tip, text: o.say.text, alpha: a, who, avoid }));
     }
     // interaction prompt
     if (prompt) {
@@ -803,13 +799,4 @@ export class World {
   }
 }
 
-function wrap(c, text, max) {
-  const words = String(text).split(' '), lines = [];
-  let cur = '';
-  for (const w of words) {
-    const test = cur ? cur + ' ' + w : w;
-    if (c.measureText(test).width > max && cur) { lines.push(cur); cur = w; } else cur = test;
-  }
-  if (cur) lines.push(cur);
-  return lines;
-}
+

@@ -133,4 +133,14 @@ window.BIRTHDAY = {
   },
 
   credits: "Made by Ritabrata, for Tsunami — my Psyduck.",
+
+  // ---- THE CAREFREE SHIP (main menu) ----------------------------------------
+  // A bigger ship with no missions: games, photo walls, random fun. Every visit asks
+  // two things first: this date (day / month / year), then a 4x4 photo puzzle made
+  // from one of the "ours" photos in gallery.config.js.
+  carefree: {
+    question: "The date we can consider the start of our romantic relationship?",
+    hint: "The day we first got intimate",
+    answer: "08/09/2026",          // DD/MM/YYYY
+  },
 };

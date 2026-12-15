@@ -25,6 +25,12 @@ Controls
 
 Progress is saved automatically in the browser.
 
+The Carefree Ship (main menu)
+  A bigger ship with no missions: games in every corner, photo walls,
+  little door puzzles and random fun. Every visit asks for a date first
+  (day / month / year - there is a Hint button), then a 4x4 photo puzzle:
+  tap two pieces to swap them.
+
 Personalising it (photos, messages, the letter)
   Edit "public\birthday.config.js" with Notepad and put your photos in
   "public\memories\". Gallery captions: "public\gallery.config.js". The next time you open "Echoes of Us.bat" the changes

@@ -265,6 +265,7 @@ class AudioEngine {
     const p = opts.pitch || 1;
     switch (name) {
       case 'click': tone(1400 * p, 0.04, 'square', 0.05); break;
+      case 'note': { const f = 440 * 2 ** (((opts.midi ?? 69) - 69) / 12); tone(f, opts.dur || 0.38, 'triangle', 0.16); tone(f * 2, (opts.dur || 0.38) * 0.6, 'sine', 0.04); break; }
       case 'hover': tone(2200 * p, 0.025, 'sine', 0.025); break;
       case 'type': tone(900 + Math.random() * 500, 0.03, 'square', 0.035); break;
       case 'tick': tone(1800, 0.03, 'sine', 0.06); break;

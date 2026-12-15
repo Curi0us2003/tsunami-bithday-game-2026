@@ -1,12 +1,12 @@
 // Walkable-area collision: the union of room/hall rectangles, minus solid props
 // and any door that isn't open enough to pass.
-import { WALK, PROPS, DOORS } from './shipMap.js';
+import * as SHIP from './shipMap.js';
 
-const RECT_PROPS = PROPS.filter((p) => p.w);
-const CIRC_PROPS = PROPS.filter((p) => p.r);
-
-/** doorOpen(id) -> 0..1 openness */
-export function makeCollider(doorOpen = () => 1) {
+/** doorOpen(id) -> 0..1 openness. `layout` = { WALK, PROPS, DOORS } (defaults to the story ship). */
+export function makeCollider(doorOpen = () => 1, layout = SHIP) {
+  const { WALK, DOORS } = layout;
+  const RECT_PROPS = layout.PROPS.filter((p) => p.w && !p.ghost);
+  const CIRC_PROPS = layout.PROPS.filter((p) => p.r && !p.ghost);
   function insideWalk(px, py) {
     for (const w of WALK) if (px >= w.x && px <= w.x + w.w && py >= w.y && py <= w.y + w.h) return true;
     return false;
