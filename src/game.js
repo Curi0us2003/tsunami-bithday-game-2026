@@ -7,14 +7,14 @@ import { getDiff, scoreLevel } from './core/difficulty.js';
 import { makeRng, newSeed } from './core/rng.js';
 import { World } from './world/World.js';
 import { STATIONS, CLUE_SPOTS, EVIDENCE_SPOTS } from './world/shipMap.js';
-import { LEVELS, BOLT_IDLE, BOLT_FAIL, BOLT_PET, fill } from './levels.js';
+import { LEVELS, BOLT_IDLE, BOLT_FAIL, BOLT_PET, fill, memoriesFor } from './levels.js';
 import { ACHIEVEMENTS } from './achievements.js';
 import { openMission } from './missions/missionPanel.js';
 import { Hud } from './ui/hud.js';
 import { Dialogue, toast, roomBanner } from './ui/dialogue.js';
 import { el, esc, wait } from './ui/dom.js';
 import {
-  TitleScreen, birthdayIntro, characterIntro, difficultySelect, settingsScreen, creditsScreen,
+  TitleScreen, birthdayIntro, characterIntro, settingsScreen, creditsScreen,
   levelSelect, pauseMenu, failureScreen, mapOverlay, confirmBox,
 } from './ui/menus.js';
 import { resultsScreen, memoryReveal, archiveRoom } from './ui/archive.js';
@@ -33,6 +33,8 @@ const STATION_VERB = {
   asteroids: 'Begin spacewalk', signal: 'Rebuild the signal', saboteur: 'Open the case file', heart: 'Awaken the Memory Core',
 };
 const pad2 = (n) => String(n).padStart(2, '0');
+/** The journey is always played on Hard (no difficulty choice). */
+const GAME_DIFFICULTY = 'hard';
 
 export class Game {
   constructor(canvas, ui) {
@@ -104,9 +106,8 @@ export class Game {
     audio.setTrack('menu');
     await birthdayIntro(this.ui, this.cfg);
     await characterIntro(this.ui, this.cfg);
-    const d = await difficultySelect(this.ui, 'hard');
     const settings = this.settings;
-    this.save = freshSave(d);
+    this.save = freshSave(GAME_DIFFICULTY);
     this.save.settings = settings;
     this.save.started = true;
     this.persist();
@@ -120,10 +121,10 @@ export class Game {
   }
 
   async devStart(level) {
-    this.save = freshSave(this.save?.difficulty || 'hard');
+    this.save = freshSave(GAME_DIFFICULTY);
     this.save.started = true;
     this.save.level = level;
-    for (let i = 0; i < level; i++) { this.save.memories.push(i); this.save.completed[i] = { score: 0, rating: 'C', dev: true }; }
+    for (let i = 0; i < level; i++) { this.save.memories.push(...memoriesFor(i)); this.save.completed[i] = { score: 0, rating: 'C', dev: true }; }
     this.persist();
     await this.startLevel(level, { intro: true });
   }
@@ -290,7 +291,7 @@ export class Game {
         this.hud.update({
           playerName: this.cfg.playerRobotName, level: this.save.level, levelName: this.levelDef.name,
           objective: o.obj, sub: o.sub, progress: o.prog, room: this.world.currentRoom?.name,
-          difficulty: this.save.difficulty, memories: this.save.memories.length, energy: this.energy,
+          difficulty: this.save.difficulty, memories: this.save.memories.length, memTotal: this.cfg.memories.length, energy: this.energy,
           time: this.levelRun.seconds, showControls: this.settings.showControls && !this.isTouch(),
           canUse: !!this.world.near, hintsAllowed: this.diff.hints,
         });
@@ -566,10 +567,14 @@ export class Game {
     this.mode = 'overlay';
     const total = Object.values(s.completed).reduce((a, r) => a + (r.score || 0), 0);
     await resultsScreen(this.ui, L, result, total);
-    if (!s.memories.includes(i)) s.memories.push(i);
+    const fresh = memoriesFor(i);
+    for (const m of fresh) if (!s.memories.includes(m)) s.memories.push(m);
     s.memories.sort((a, b) => a - b);
     this.persist();
-    await memoryReveal(this.ui, { index: i, memory: this.cfg.memories[i], unlockedCount: s.memories.length, total: this.cfg.memories.length, accent: this.cfg.playerAccentColor });
+    for (const [k, m] of fresh.entries()) {
+      const unlockedCount = s.memories.filter((x) => x <= m || !fresh.includes(x)).length;
+      await memoryReveal(this.ui, { index: m, memory: this.cfg.memories[m], unlockedCount, total: this.cfg.memories.length, accent: this.cfg.playerAccentColor, part: fresh.length > 1 ? [k + 1, fresh.length] : null });
+    }
     if (s.memories.length >= this.cfg.memories.length) this.achieve('collector');
     if (Object.keys(s.completed).length >= LEVELS.length && Object.values(s.completed).every((c) => c.rating === 'S')) this.achieve('perfectionist');
     if (i === LEVELS.length - 1) return this.finaleSequence();

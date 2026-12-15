@@ -21,7 +21,7 @@ export class Hud {
       <section class="hud-tr">
         <canvas class="hud-mini" width="180" height="118" aria-label="Minimap"></canvas>
         <div class="hud-loc"><span class="hud-room">—</span><span class="hud-diff"></span></div>
-        <button class="hud-btn hud-archive" title="Memory Archive (Tab)">💗 <span class="hud-mem">0/8</span></button>
+        <button class="hud-btn hud-archive" title="Memory Archive (Tab)">💗 <span class="hud-mem">0</span></button>
       </section>
       <section class="hud-bottom">
         <div class="hud-energy"><span>ENERGY</span><div class="hud-bar"><i></i></div><b>100</b></div>
@@ -70,7 +70,7 @@ export class Hud {
     this.set('.hud-room', (s.room || 'Corridor').toUpperCase());
     this.set('.hud-diff', s.difficulty.toUpperCase());
     this.q('.hud-diff').dataset.d = s.difficulty;
-    this.set('.hud-mem', `${s.memories}/8`);
+    this.set('.hud-mem', `${s.memories}/${s.memTotal}`);
     const e = Math.max(0, Math.round(s.energy));
     this.set('.hud-energy b', String(e));
     const bar = this.q('.hud-energy i');

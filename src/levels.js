@@ -138,3 +138,14 @@ export function fill(text, cfg) {
 }
 
 export const missionCode = (i) => `MISSION ${String(i).padStart(2, '0')}`;
+
+// Which memories each mission restores (13 memories across 9 missions, in story order).
+export const LEVEL_MEMORIES = [[0], [1], [2], [3], [4, 5], [6], [7], [8, 9, 10], [11, 12]];
+export const memoriesFor = (level) => LEVEL_MEMORIES[level] || [];
+export const levelForMemory = (m) => Math.max(0, LEVEL_MEMORIES.findIndex((l) => l.includes(m)));
+/** Memories unlocked by a save: every finished level plus every level before the current one. */
+export function unlockedMemories(save) {
+  const done = new Set(Object.keys(save?.completed || {}).map(Number));
+  for (let i = 0; i < (save?.level || 0); i++) done.add(i);
+  return [...done].flatMap(memoriesFor).sort((a, b) => a - b);
+}

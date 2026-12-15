@@ -35,31 +35,40 @@ python app.py        # serve dist/ at http://localhost:8000   (or: npm run previ
 
 ## Adding your photographs, messages and birthday letter
 
-**Everything personal lives in one file: [`public/birthday.config.js`](public/birthday.config.js).** You never touch the game code. The file is loaded at runtime, so after building you can also edit `dist/birthday.config.js` directly.
+**Everything personal lives in two files**, both loaded at runtime (after building you can edit the copies in `dist/` directly):
+- [`public/birthday.config.js`](public/birthday.config.js): names, date, the 13 memories, the letter.
+- [`public/gallery.config.js`](public/gallery.config.js): the photo captions for the **Through My Eyes** gallery and the favourite photos in the finale.
 
 ### Photos
 1. Put your images in **`public/memories/`** (after building: `dist/memories/`).
 2. Write their names into the config:
 
 ```js
-{ // Mission 1 · THE LAST SPARK
-  title: "Little Adventures",
-  mission: "",                                  // "" = use the mission's own name
-  date: "14 March 2024",
-  image: "memories/our-first-trip.jpg",         // main photograph (shown in the reveal)
-  gallery: ["memories/trip-2.jpg", "memories/trip-3.jpg"],   // more photos, any number
-  caption: "The day it rained all afternoon",
-  message: "Your message here.\n\nA blank line starts a new paragraph.",
+{ // 3 · Mission 3 · THE SILENT CODE
+  title: "Our First Trip",
+  mission: "",                                     // "" = use the mission's own name
+  date: "",                                        // "" = hidden
+  photos: ["memories/3.1.jpg", "memories/3.2.jpg"], // first = main photo, the rest form its carousel
+  caption: "Our first trip together.",
+  message: "",                                     // longer note; a blank line (
+
+) starts a new paragraph
 },
 ```
 
-- JPG, PNG, WebP or SVG all work, portrait or landscape. Aspect ratios are always preserved, and every photo opens in a full-screen viewer with arrow and swipe navigation.
+- JPG, PNG or WebP, portrait or landscape. Aspect ratios are always preserved. A memory with several photos shows a carousel (arrows, ←/→, swipe, gentle auto-advance), and every photo opens full screen.
 - A missing or misspelled file never breaks anything. A holographic "PHOTO NOT FOUND" frame shows the file name so you can fix it.
-- The files `memories/memory-01.svg` … `memory-09.svg` and `letter.svg` are labelled placeholders. Replace them or point the config at your own files.
 - About 1600–2000 px on the long side keeps the game fast.
 
-### The 9 memories
-One unlocks per mission, in order: Mission 0 → memory 1, … Mission 8 → memory 9. Write them in the order you want her to read them.
+### The 13 memories
+Missions restore them in order; some missions restore more than one:
+
+| Mission | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|---|
+| Memories | 0 | 1 | 2 | 3 | 4, 5 | 6 | 7 | 8, 9, 10 | 11, 12 |
+
+### Through My Eyes (her gallery)
+A captioned photo wall in the Memory Archive that opens once the journey is complete. Edit `her: [...]` in `gallery.config.js`. Each line is `{ image: "memories/She-0.jpg", caption: "" }`. Captions show under each photo and in the full-screen viewer. `ours: [...]` lists your favourite photos together; they float around the two robots in the finale.
 
 ### The ending
 - `birthdayLine`: the line under "HAPPY BIRTHDAY, [NAME]".
@@ -102,7 +111,7 @@ One unlocks per mission, in order: Mission 0 → memory 1, … Mission 8 → mem
 
 **The Memory Archive** opens from the main menu, the HUD (💗 or **Tab**), or the terminal inside the Memory Archive room. Floating holographic photos, mysterious silhouettes for locked memories, every photo gallery, ratings, achievements, and the birthday letter once she has earned it.
 
-**Difficulty** (default **Hard**) changes real mechanics:
+**Difficulty** is fixed at **Hard** (there is no difficulty choice). The game still contains Normal and Insane tunings, which change real mechanics:
 - puzzle size and rules, timers, attempts, distractors
 - drones: on Normal they only patrol; on Hard and Insane they spot her and hunt
 - how far she can see in the dark
@@ -147,7 +156,8 @@ The end-to-end run plays the production build from the title screen to the final
 ## Project structure
 
 ```
-public/birthday.config.js     ← your content (the only file you edit)
+public/birthday.config.js     ← your content: names, memories, letter
+public/gallery.config.js      ← photo captions (Through My Eyes gallery, finale favourites)
 public/memories/, public/audio/
 src/
   main.js, game.js            game flow: missions, rewards, ending, saving

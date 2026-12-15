@@ -697,6 +697,15 @@ export class World {
         c.fillStyle = '#ff9f1a'; c.fillRect(s.x - 14, s.y - 26, 28 * Math.min(1, s.alert), 4);
       }
     }
+    // interaction prompt geometry (computed first so the speech bubble can avoid it)
+    const n = this.near;
+    const label = n ? this.hooks.promptFor?.(n) : null;
+    let prompt = null;
+    if (label) {
+      c.font = '700 12px Rajdhani, sans-serif';
+      const pw = c.measureText(label).width + 40;
+      prompt = { x: n.x - pw / 2, y: n.y - (n.type === 'bolt' ? 92 : 56), w: pw, h: 22 };
+    }
     // Bolt speech bubble
     const b = this.bolt;
     if (b.say) {
@@ -705,7 +714,10 @@ export class World {
       c.font = '600 13px Rajdhani, sans-serif';
       const lines = wrap(c, b.say.text, 210);
       const w = Math.max(...lines.map((l) => c.measureText(l).width)) + 20, h = lines.length * 16 + 12;
-      const x = b.x - w / 2, y = b.y - 64 - h;
+      const x = b.x - w / 2;
+      let y = b.y - 64 - h;
+      // never sit on top of the "E" prompt: lift the bubble above it
+      if (prompt && x < prompt.x + prompt.w && x + w > prompt.x && y < prompt.y + prompt.h + 10 && y + h + 8 > prompt.y) y = prompt.y - 10 - h;
       c.fillStyle = 'rgba(8,14,26,.92)'; rr(c, x, y, w, h, 6); c.fill();
       c.strokeStyle = 'rgba(255,192,107,.8)'; c.lineWidth = 1.5; c.stroke();
       c.beginPath(); c.moveTo(b.x - 6, y + h); c.lineTo(b.x, y + h + 8); c.lineTo(b.x + 6, y + h); c.closePath(); c.fillStyle = 'rgba(8,14,26,.92)'; c.fill();
@@ -714,23 +726,18 @@ export class World {
       c.globalAlpha = 1;
     }
     // interaction prompt
-    const n = this.near;
-    if (n) {
-      const label = this.hooks.promptFor?.(n);
-      if (label) {
-        c.font = '700 12px Rajdhani, sans-serif';
-        const keyTxt = matchMedia('(pointer: coarse)').matches ? 'USE' : 'E';
-        const text = `${label}`;
-        const w = c.measureText(text).width + 40;
-        const x = n.x - w / 2, y = n.y - (n.type === 'bolt' ? 92 : 56);
-        c.fillStyle = 'rgba(6,12,22,.9)'; rr(c, x, y, w, 22, 4); c.fill();
-        c.strokeStyle = 'rgba(54,226,255,.7)'; c.lineWidth = 1.2; c.stroke();
-        c.fillStyle = '#36e2ff'; rr(c, x + 4, y + 4, 22, 14, 3); c.fill();
-        c.fillStyle = '#04121c'; c.font = '800 9px Orbitron, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText(keyTxt, x + 15, y + 11.5);
-        c.fillStyle = '#eaf6ff'; c.font = '700 12px Rajdhani, sans-serif'; c.textAlign = 'left';
-        c.fillText(text, x + 31, y + 11.5);
-      }
+    if (prompt) {
+      const keyTxt = matchMedia('(pointer: coarse)').matches ? 'USE' : 'E';
+      const text = label;
+      const { x, y, w } = prompt;
+      c.font = '700 12px Rajdhani, sans-serif';
+      c.fillStyle = 'rgba(6,12,22,.9)'; rr(c, x, y, w, 22, 4); c.fill();
+      c.strokeStyle = 'rgba(54,226,255,.7)'; c.lineWidth = 1.2; c.stroke();
+      c.fillStyle = '#36e2ff'; rr(c, x + 4, y + 4, 22, 14, 3); c.fill();
+      c.fillStyle = '#04121c'; c.font = '800 9px Orbitron, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(keyTxt, x + 15, y + 11.5);
+      c.fillStyle = '#eaf6ff'; c.font = '700 12px Rajdhani, sans-serif'; c.textAlign = 'left';
+      c.fillText(text, x + 31, y + 11.5);
     }
   }
 

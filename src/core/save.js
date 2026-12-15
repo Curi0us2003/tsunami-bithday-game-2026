@@ -1,6 +1,8 @@
 // Progress persistence (localStorage). Versioned, validated, and safe when
 // storage is blocked (private windows) — the game still runs, it just won't remember.
 
+import { unlockedMemories } from '../levels.js';
+
 const KEY = 'operation-forever-save-v1';
 
 export const DEFAULT_SETTINGS = { musicOn: true, sfxOn: true, musicVol: 0.7, sfxVol: 0.8, shake: true, showControls: true };
@@ -35,7 +37,7 @@ export function loadSave() {
       ...base, ...s,
       stats: { ...base.stats, ...(s.stats || {}) },
       settings: { ...DEFAULT_SETTINGS, ...(s.settings || {}) },
-      memories: Array.isArray(s.memories) ? s.memories : [],
+      memories: unlockedMemories(s), // derived from progress (also migrates older saves)
       keepsakes: Array.isArray(s.keepsakes) ? s.keepsakes : [],
       completed: s.completed || {},
       achievements: s.achievements || {},
