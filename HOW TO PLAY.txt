@@ -27,5 +27,5 @@ Progress is saved automatically in the browser.
 
 Personalising it (photos, messages, the letter)
   Edit "public\birthday.config.js" with Notepad and put your photos in
-  "public\memories\". The next time you open "Echoes of Us.bat" the changes
+  "public\memories\". Gallery captions: "public\gallery.config.js". The next time you open "Echoes of Us.bat" the changes
   are included automatically. (See README.md for details.)

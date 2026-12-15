@@ -3,13 +3,13 @@ import { el, esc, wait } from './dom.js';
 import { photoFrame, openViewer, loadImages } from './photos.js';
 import { drawLuna, drawBolt, heart, lunaThruster } from '../entities/sprites.js';
 import { audio } from '../core/audio.js';
-import { LEVELS } from '../levels.js';
+import { LEVELS, levelForMemory } from '../levels.js';
 import { ACHIEVEMENTS } from '../achievements.js';
 
 const TAU = Math.PI * 2;
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const pad = (n) => String(n).padStart(2, '0');
-export const missionNameFor = (i, m) => (m?.mission || LEVELS[i]?.name || '').toUpperCase();
+export const missionNameFor = (i, m) => (m?.mission || LEVELS[levelForMemory(i)]?.name || '').toUpperCase();
 
 function overlay(root, cls, html) {
   const n = el(`<div class="screen ${cls}"><div class="screen-panel">${html}</div></div>`);
@@ -47,11 +47,11 @@ export function resultsScreen(root, level, r, total) {
 
 // ------------------------------------------------------------------ the reveal
 /** Celebration → glowing fragment → it becomes the photograph → the memory card. */
-export function memoryReveal(root, { index, memory, unlockedCount, total, accent }) {
+export function memoryReveal(root, { index, memory, unlockedCount, total, accent, part = null }) {
   return new Promise((res) => {
     const n = el(`<div class="mreveal">
       <canvas class="mr-canvas"></canvas>
-      <div class="mr-head"><span>MISSION COMPLETE · ${esc(missionNameFor(index, memory))}</span><b>MEMORY FRAGMENT ${pad(index + 1)}</b><em>${unlockedCount} / ${total} RESTORED</em></div>
+      <div class="mr-head"><span>MISSION COMPLETE · ${esc(missionNameFor(index, memory))}</span><b>MEMORY FRAGMENT ${pad(index + 1)}${part ? ` <small>· ${part[0]} OF ${part[1]}</small>` : ''}</b><em>${unlockedCount} / ${total} RESTORED</em></div>
       <div class="mr-fragment" aria-hidden="true"></div>
       <div class="mr-tap">TAP TO RESTORE THE MEMORY</div>
     </div>`);
@@ -129,7 +129,7 @@ export function memoryView(root, index, m, { fresh = false, rating = null } = {}
         <div class="mem-media"></div>
         <div class="mem-text">
           <div class="mem-num">MEMORY ${pad(index + 1)} ${fresh ? '<em>NEW</em>' : ''} ${rating ? `<span class="rank-${rating}">RATING ${rating}</span>` : ''}</div>
-          <div class="mem-mission">Mission ${pad(index)} · ${esc(missionNameFor(index, m))}</div>
+          <div class="mem-mission">Mission ${pad(levelForMemory(index))} · ${esc(missionNameFor(index, m))}</div>
           <h2 class="mem-title">${esc(m.title)}</h2>
           ${m.date ? `<div class="mem-date">${esc(m.date)}</div>` : ''}
           ${m.caption ? `<div class="mem-caption">${esc(m.caption)}</div>` : ''}
@@ -150,6 +150,14 @@ export function memoryView(root, index, m, { fresh = false, rating = null } = {}
         : el('<div class="mem-main mem-noimg">NO PHOTO</div>');
       media.prepend(main);
       media.querySelectorAll('.mem-thumbs .holo-photo').forEach((t, k) => t.classList.toggle('sel', k === cur));
+      const pos = media.querySelector('.mem-pos'); if (pos) pos.textContent = `${cur + 1} / ${photos.length}`;
+    };
+    // carousel: arrows, ←/→, swipe, and a gentle auto-advance until she takes over
+    let auto = null;
+    const step = (d, user = true) => {
+      if (photos.length < 2) return;
+      if (user) { clearInterval(auto); auto = null; }
+      cur = (cur + d + photos.length) % photos.length; renderMain(); audio.sfx('hover');
     };
     if (photos.length > 1) {
       const thumbs = el('<div class="mem-thumbs" aria-label="More photos"></div>');
@@ -162,16 +170,25 @@ export function memoryView(root, index, m, { fresh = false, rating = null } = {}
         thumbs.appendChild(t);
       });
       media.appendChild(thumbs);
+      const nav = el(`<div class="mem-nav"><button class="vw-btn mem-prev" aria-label="Previous photo">◂</button><span class="mem-pos"></span><button class="vw-btn mem-next" aria-label="Next photo">▸</button></div>`);
+      nav.querySelector('.mem-prev').addEventListener('click', () => step(-1));
+      nav.querySelector('.mem-next').addEventListener('click', () => step(1));
+      media.appendChild(nav);
+      let sx = null;
+      media.addEventListener('pointerdown', (e) => { sx = e.clientX; });
+      media.addEventListener('pointerup', (e) => { if (sx != null && Math.abs(e.clientX - sx) > 45) step(e.clientX < sx ? 1 : -1); sx = null; });
+      auto = setInterval(() => { if (!document.querySelector('.viewer')) step(1, false); }, 4500);
     }
     renderMain();
     root.appendChild(n);
     requestAnimationFrame(() => n.classList.add('in'));
     if (fresh) audio.sfx('good');
     n.querySelector('.mem-open')?.addEventListener('click', () => openViewer(photos, cur, m.title));
-    const finish = () => { removeEventListener('keydown', key, true); audio.sfx('click'); close(n); res(); };
+    const finish = () => { clearInterval(auto); removeEventListener('keydown', key, true); audio.sfx('click'); close(n); res(); };
     const key = (e) => {
       if (document.querySelector('.viewer')) return;
       if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); finish(); }
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); step(e.key === 'ArrowRight' ? 1 : -1); }
     };
     addEventListener('keydown', key, true);
     const done = n.querySelector('.mem-done');
@@ -194,9 +211,11 @@ export function archiveRoom(root, game) {
           <p>${unlocked.size} of ${cfg.memories.length} memories restored · journey score ${total.toLocaleString()}</p></header>
         <div class="ar-tabs" role="tablist">
           <button class="menu-btn" role="tab" aria-selected="true" data-tab="mem">Memories</button>
+          <button class="menu-btn" role="tab" aria-selected="false" data-tab="gal">Through My Eyes</button>
           <button class="menu-btn" role="tab" aria-selected="false" data-tab="ach">Achievements</button>
         </div>
         <section class="ar-grid" data-pane="mem"></section>
+        <section class="ar-gal hidden" data-pane="gal"></section>
         <section class="ar-ach ach-grid hidden" data-pane="ach"></section>
       </div>
       <button class="menu-btn primary ar-close">Leave the Archive</button>
@@ -205,7 +224,7 @@ export function archiveRoom(root, game) {
     requestAnimationFrame(() => n.classList.add('in'));
     const grid = n.querySelector('.ar-grid');
     cfg.memories.forEach((m, i) => {
-      const done = s.completed?.[i];
+      const lv = levelForMemory(i), done = s.completed?.[lv];
       if (unlocked.has(i)) {
         const p = el(`<button class="ar-panel" style="--i:${i}" data-i="${i}">
           <div class="ar-meta"><span>Memory ${pad(i + 1)}</span>${done?.rating ? `<em class="rank-${done.rating}">${done.rating}</em>` : ''}</div>
@@ -221,14 +240,28 @@ export function archiveRoom(root, game) {
           <div class="ar-meta"><span>Memory ${pad(i + 1)}</span><span>LOCKED</span></div>
           <div class="ar-sil"><i></i></div>
           <b>? ? ?</b>
-          <div class="ar-meta"><span>Complete mission ${pad(i)}: ${esc(LEVELS[i].name)}</span></div>
+          <div class="ar-meta"><span>Complete mission ${pad(lv)}: ${esc(LEVELS[lv].name)}</span></div>
         </div>`));
       }
     });
     if (s.finished) {
-      const L = el(`<button class="ar-panel letter" style="--i:9"><div class="ar-meta"><span>Final memory</span><em>♥</em></div><div class="ar-sil"><i style="background:rgba(255,210,74,.5)"></i></div><b>The Birthday Letter</b><div class="ar-meta"><span>Forever starts here</span></div></button>`);
+      const L = el(`<button class="ar-panel letter" style="--i:${cfg.memories.length}"><div class="ar-meta"><span>Final memory</span><em>♥</em></div><div class="ar-sil"><i style="background:rgba(255,210,74,.5)"></i></div><b>The Birthday Letter</b><div class="ar-meta"><span>Forever starts here</span></div></button>`);
       L.addEventListener('click', () => finish('letter'));
       grid.appendChild(L);
+    }
+    const gal = n.querySelector('.ar-gal');
+    if (!s.finished) gal.innerHTML = '<p class="gal-locked">🔒 This gallery opens when the journey is complete.</p>';
+    else if (!cfg.herGallery.length) gal.innerHTML = '<p class="gal-locked">No photos yet.</p>';
+    else {
+      gal.appendChild(el(`<p class="gal-intro">Every one of these, I clicked. You, through my eyes.</p>`));
+      const wall = el('<div class="gal-wall"></div>');
+      cfg.herGallery.forEach((p, k) => {
+        const card = el(`<figure class="gal-item" style="--i:${k}"></figure>`);
+        card.appendChild(photoFrame(p.src, { alt: p.caption || `Photo ${k + 1}`, photos: cfg.herGallery, index: k, title: 'Through My Eyes' }));
+        if (p.caption) card.appendChild(el(`<figcaption>${esc(p.caption)}</figcaption>`));
+        wall.appendChild(card);
+      });
+      gal.appendChild(wall);
     }
     n.querySelector('.ar-ach').innerHTML = Object.entries(ACHIEVEMENTS).map(([id, a]) => {
       const got = s.achievements?.[id];

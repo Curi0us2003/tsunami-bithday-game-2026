@@ -264,30 +264,6 @@ export function characterIntro(root, cfg) {
   });
 }
 
-// ------------------------------------------------------------------ difficulty
-export function difficultySelect(root, current = 'hard') {
-  return new Promise((res) => {
-    const opts = ['normal', 'hard', 'insane'];
-    const n = overlay(root, 'diffsel', `
-      <h2 class="screen-title">SELECT DIFFICULTY</h2>
-      <p class="screen-lead">Difficulty changes the actual missions — timers, attempts, puzzle rules and how the ship's security behaves. It's locked for the whole journey.</p>
-      <div class="diff-grid" role="radiogroup">
-        ${opts.map((d) => `<button class="diff-card ${d}" role="radio" data-d="${d}" aria-checked="${d === current}">
-          <span class="diff-name">${DIFFICULTY[d].label}${d === 'hard' ? ' <em>RECOMMENDED</em>' : ''}</span>
-          <span class="diff-blurb">${DIFFICULTY[d].blurb}</span>
-          <ul>${DIFFICULTY[d].details.map((x) => `<li>${x}</li>`).join('')}</ul>
-        </button>`).join('')}
-      </div>
-      <button class="menu-btn primary diff-go">Launch</button>`);
-    let pick = current;
-    const cards = [...n.querySelectorAll('.diff-card')];
-    const sel = (d) => { pick = d; cards.forEach((c) => c.setAttribute('aria-checked', String(c.dataset.d === d))); audio.sfx('click'); };
-    cards.forEach((c) => c.addEventListener('click', () => sel(c.dataset.d)));
-    cards.find((c) => c.dataset.d === current)?.focus();
-    n.querySelector('.diff-go').addEventListener('click', () => { audio.sfx('start'); closeOverlay(n); res(pick); });
-  });
-}
-
 // ------------------------------------------------------------------ settings
 export function settingsScreen(root, game) {
   return new Promise((res) => {
@@ -299,7 +275,7 @@ export function settingsScreen(root, game) {
         <label class="set-row"><span>Sound effects</span><input type="checkbox" data-k="sfxOn" ${s.sfxOn ? 'checked' : ''}><input type="range" min="0" max="100" data-k="sfxVol" value="${Math.round(s.sfxVol * 100)}" aria-label="Sound effects volume"></label>
         <label class="set-row"><span>Screen shake</span><input type="checkbox" data-k="shake" ${s.shake ? 'checked' : ''}></label>
         <label class="set-row"><span>Show control guide</span><input type="checkbox" data-k="showControls" ${s.showControls ? 'checked' : ''}></label>
-        <div class="set-row"><span>Difficulty</span><b class="set-diff">${game.save?.started ? DIFFICULTY[game.save.difficulty].label + ' (locked for this journey)' : 'Chosen when you start'}</b></div>
+        <div class="set-row"><span>Difficulty</span><b class="set-diff">${DIFFICULTY[game.save?.difficulty || 'hard'].label}</b></div>
       </div>
       <div class="controls-guide">
         <h3>CONTROLS</h3>

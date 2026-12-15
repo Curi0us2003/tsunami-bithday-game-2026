@@ -31,13 +31,14 @@ export function photoFrame(src, { alt = '', photos = null, index = 0, title = ''
   return fig;
 }
 
-/** Fullscreen viewer. Resolves when closed. */
+/** Fullscreen viewer. `photos` = urls or { src, caption }. Resolves when closed. */
 export function openViewer(photos, start = 0, title = '') {
   return new Promise((res) => {
     let i = start;
     const n = el(`<div class="viewer" role="dialog" aria-modal="true" aria-label="Photo viewer">
       <div class="vw-stage"></div>
       <div class="vw-bar"><span class="vw-title">${esc(title)}</span><span class="vw-pos"></span></div>
+      <p class="vw-cap" hidden></p>
       <button class="vw-btn vw-prev" aria-label="Previous photo">◂</button>
       <button class="vw-btn vw-next" aria-label="Next photo">▸</button>
       <button class="vw-btn vw-close" aria-label="Close viewer">✕</button>
@@ -50,7 +51,10 @@ export function openViewer(photos, start = 0, title = '') {
     n.querySelector('.vw-next').hidden = !multi;
     const show = (dir = 0) => {
       stage.innerHTML = '';
-      const f = photoFrame(photos[i], { alt: `${title} — photo ${i + 1}`, cls: 'vw-photo' });
+      const p = photos[i], src = typeof p === 'string' ? p : p.src, cap = typeof p === 'string' ? '' : p.caption || '';
+      const f = photoFrame(src, { alt: cap || `${title} — photo ${i + 1}`, cls: 'vw-photo' });
+      const capEl = n.querySelector('.vw-cap');
+      capEl.textContent = cap; capEl.hidden = !cap;
       if (dir) f.classList.add(dir > 0 ? 'from-right' : 'from-left');
       stage.appendChild(f);
       n.querySelector('.vw-pos').textContent = multi ? `${i + 1} / ${photos.length}` : '';

@@ -1,6 +1,6 @@
 // Full end-to-end playthrough of the production build in a real browser (Edge/Chrome via Playwright).
 //   npm run build && npm run test:e2e            (defaults: hard, screenshots in test-results/e2e)
-//   node tests/e2e/run.mjs --difficulty insane --out some/dir [--channel chrome]
+//   node tests/e2e/run.mjs --out some/dir [--channel chrome]
 // Developer test mode (?dev=1) is used only to teleport next to consoles, to give the bot a
 // shield it can't earn by dodging, and to call each puzzle's debugSolve() — which drives the
 // puzzle's own UI to a solved state. Everything else (title, mission cards, consoles opened
@@ -12,7 +12,7 @@ import { mkdirSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => (v.startsWith('--') ? [...a, [v.slice(2), arr[i + 1]]] : a), []));
-const DIFF = args.difficulty || 'hard';
+const DIFF = 'hard'; // the journey is always played on Hard
 const OUT = args.out || 'test-results/e2e';
 const DIST = resolve('dist');
 mkdirSync(OUT, { recursive: true });
@@ -86,18 +86,24 @@ async function collectRewards(page, label) {
   await page.waitForSelector('.results .menu-btn', { timeout: 10000 });
   await page.screenshot({ path: `${OUT}/results-${label}.png` });
   await page.click('.results .menu-btn');
-  await page.waitForSelector('.mreveal', { timeout: 10000 });
-  await wait(page, 1200);
-  await page.screenshot({ path: `${OUT}/reveal-${label}.png` });
-  await page.mouse.click(640, 400);
-  await page.waitForSelector('.memory .mem-done', { timeout: 12000 });
-  await wait(page, 700);
-  await page.screenshot({ path: `${OUT}/memory-${label}.png` });
-  const hasPhoto = await page.$('.memory .mem-main img');
-  await page.click('.memory .mem-done');
-  await wait(page, 700);
-  return !!hasPhoto;
+  // a mission can restore several memories: reveal each one in turn
+  let all = true, n = 0;
+  for (; n < 5; n++) {
+    const rv = await page.waitForSelector('.mreveal', { timeout: n ? 3000 : 10000 }).catch(() => null);
+    if (!rv) break;
+    await wait(page, 1200);
+    await page.screenshot({ path: `${OUT}/reveal-${label}-${n}.png` });
+    await page.mouse.click(640, 400);
+    await page.waitForSelector('.memory .mem-done', { timeout: 12000 });
+    await wait(page, 700);
+    await page.screenshot({ path: `${OUT}/memory-${label}-${n}.png` });
+    all = all && !!(await page.$('.memory .mem-main img'));
+    await page.click('.memory .mem-done');
+    await wait(page, 700);
+  }
+  return all && n > 0 ? n : 0;
 }
+const MEM_AFTER = [1, 2, 3, 4, 6, 7, 8, 11, 13]; // memories restored after each mission
 
 try {
   // ------------------------------------------------------------ fresh start through the real menus
@@ -118,12 +124,14 @@ try {
   for (let i = 0; i < 8; i++) { await page.mouse.click(640, 120); await wait(page, 120); }
   await page.click('.tx-go');
   await page.click('.chars .menu-btn');
-  await page.click(`.diff-card.${DIFF}`);
-  await page.click('.diff-go');
   check('mission 00 opens with its title card', await passMissionCard(page, 'L0'));
   await page.waitForSelector('.dlg', { timeout: 20000 });
   await page.screenshot({ path: `${OUT}/01-awakening.png` });
-  await advanceDialogue(page);
+  // keep advancing until the opening scene hands control to the player
+  for (let i = 0; i < 30 && (await state(page)).mode !== 'play'; i++) {
+    if (await page.$('.dlg')) await page.keyboard.press('e');
+    await wait(page, 350);
+  }
   let s = await state(page);
   check('awakening leads into play on the Observation Deck', s.mode === 'play' && s.level === 0 && s.room === 'observation', JSON.stringify({ mode: s.mode, level: s.level, room: s.room }));
   check(`difficulty saved as ${DIFF}`, s.difficulty === DIFF);
@@ -205,11 +213,11 @@ try {
     }
     const key = await playMission(page, `L${lv}`);
     const photo = await collectRewards(page, `L${lv}`);
-    check(`mission ${lv} (${key}) → memory ${lv + 1} with its photograph`, photo, '');
+    check(`mission ${lv} (${key}) → ${photo} memor${photo > 1 ? 'ies' : 'y'} with photographs`, photo === MEM_AFTER[lv] - (MEM_AFTER[lv - 1] || 0), `revealed=${photo}`);
     check(`mission ${lv + 1} opens with its title card`, await passMissionCard(page, `L${lv + 1}`));
     await advanceDialogue(page);
     s = await state(page);
-    check(`progression to mission ${lv + 1}`, s.memories.length === lv + 1 && s.level === lv + 1, `memories=${s.memories.length} level=${s.level}`);
+    check(`progression to mission ${lv + 1}`, s.memories.length === MEM_AFTER[lv] && s.level === lv + 1, `memories=${s.memories.length} level=${s.level}`);
     await page.screenshot({ path: `${OUT}/world-L${lv + 1}.png` });
     if (lv === 2) {
       await page.reload(); await wait(page, 1500);
@@ -231,26 +239,32 @@ try {
     await playMission(page, `L7-stage${st + 1}`);
     if (st < 3) { await wait(page, 600); s = await state(page); check(`mission 7 stage ${st + 1} → stage ${st + 2}`, s.stage === st + 1 && s.level === 7); }
   }
-  await collectRewards(page, 'L7');
+  check('mission 7 restores 3 memories', (await collectRewards(page, 'L7')) === 3);
   check('mission 08 opens with its title card', await passMissionCard(page, 'L8'));
   await advanceDialogue(page);
   s = await state(page);
-  check('8 memories before the final mission', s.memories.length === 8 && s.level === 8);
+  check('11 memories before the final mission', s.memories.length === 11 && s.level === 8, `memories=${s.memories.length}`);
 
   // archive room with a multi-photo memory + fullscreen viewer
   await page.keyboard.press('Tab'); await wait(page, 700);
   const unlockedPanels = await page.$$eval('.arcroom .ar-panel:not(.locked)', (n) => n.length);
   const lockedPanels = await page.$$eval('.arcroom .ar-panel.locked', (n) => n.length);
-  check('Memory Archive: 8 unlocked, 1 locked silhouette', unlockedPanels === 8 && lockedPanels === 1, `${unlockedPanels}/${lockedPanels}`);
+  check('Memory Archive: 11 unlocked, 2 locked silhouettes', unlockedPanels === 11 && lockedPanels === 2, `${unlockedPanels}/${lockedPanels}`);
+  await page.click('.arcroom [data-tab="gal"]'); await wait(page, 300);
+  check('"Through My Eyes" gallery is locked until the journey ends', await page.$('.arcroom .gal-locked'));
+  await page.click('.arcroom [data-tab="mem"]'); await wait(page, 300);
   await page.screenshot({ path: `${OUT}/archive.png` });
   await page.click('.arcroom .ar-panel[data-i="0"]', { force: true }); await wait(page, 700);
   const thumbs = await page.$$eval('.memory .mem-thumbs .holo-photo', (n) => n.length);
-  check('memory 1 has a gallery of 3 photographs', thumbs === 3, `thumbs=${thumbs}`);
+  check('memory 1 has a carousel of 2 photographs', thumbs === 2, `thumbs=${thumbs}`);
+  await page.click('.memory .mem-next'); await wait(page, 400);
+  check('carousel arrow moves to the next photo', (await page.textContent('.memory .mem-pos')).trim() === '2 / 2');
+  await page.click('.memory .mem-prev'); await wait(page, 400);
   await page.click('.memory .mem-open'); await wait(page, 600);
   await page.keyboard.press('ArrowRight'); await wait(page, 500);
   const pos = await page.textContent('.viewer .vw-pos');
   await page.screenshot({ path: `${OUT}/viewer.png` });
-  check('fullscreen photo viewer navigates between photos', pos.trim() === '2 / 3', pos);
+  check('fullscreen photo viewer navigates between photos', pos.trim() === '2 / 2', pos);
   await page.keyboard.press('Escape'); await wait(page, 400);
   await page.click('.memory .mem-done'); await wait(page, 500);
   await page.click('.arcroom .ar-close'); await wait(page, 500);
@@ -278,7 +292,8 @@ try {
   check('scene 5 offers ONE MORE MEMORY?', (await page.textContent('.fin-more')).trim() === 'ONE MORE MEMORY?');
   await page.click('.fin-more');
   await page.waitForSelector('.fin-letter', { timeout: 8000 });
-  await page.mouse.click(640, 400); await wait(page, 300);
+  await wait(page, 400);
+  await page.keyboard.press(' '); await wait(page, 300); // Space skips the typing
   await page.waitForSelector('.fin-next:not(.hidden)', { timeout: 20000 });
   await page.screenshot({ path: `${OUT}/scene5-letter.png` });
   await page.click('.fin-next');
@@ -288,7 +303,17 @@ try {
   const endBtns = await page.$$eval('.fin-end .menu-btn', (b) => b.map((x) => x.textContent.trim().toUpperCase()));
   check('ending buttons: REVISIT OUR MEMORIES / EXPLORE AGAIN / MAIN MENU', endBtns.join('|') === 'REVISIT OUR MEMORIES|EXPLORE AGAIN|MAIN MENU', endBtns.join('|'));
   s = await state(page);
-  check('all 9 memories restored and the journey finished', s.finished === true && s.memories.length === 9);
+  check('all 13 memories restored and the journey finished', s.finished === true && s.memories.length === 13, `memories=${s.memories.length}`);
+  await page.click('.fin-end [data-a="archive"]'); await wait(page, 800);
+  await page.click('.arcroom [data-tab="gal"]'); await wait(page, 1200);
+  const galCount = await page.$$eval('.arcroom .gal-item', (n) => n.length);
+  check('"Through My Eyes" gallery opens after the ending with all her photos', galCount === 9, `items=${galCount}`);
+  await page.screenshot({ path: `${OUT}/gallery.png` });
+  await page.click('.arcroom .gal-item .holo-photo', { force: true }); await wait(page, 600);
+  check('gallery photo opens in the viewer', (await page.textContent('.viewer .vw-pos')).trim() === '1 / 9');
+  await page.screenshot({ path: `${OUT}/gallery-viewer.png` });
+  await page.keyboard.press('Escape'); await wait(page, 400);
+  await page.click('.arcroom .ar-close'); await wait(page, 600);
   await page.click('.fin-end [data-a="ship"]'); await wait(page, 1500);
   s = await state(page);
   check('EXPLORE AGAIN returns to the restored ship', s.mode === 'play' && s.level === 8);

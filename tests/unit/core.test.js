@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { scoreLevel, DIFFICULTY } from '../../src/core/difficulty.js';
 import { makeRng } from '../../src/core/rng.js';
 import { loadConfig, MEMORY_COUNT } from '../../src/core/config.js';
-import { LEVELS } from '../../src/levels.js';
+import { LEVELS, LEVEL_MEMORIES, memoriesFor, levelForMemory, unlockedMemories } from '../../src/levels.js';
 
 test('rng is deterministic per seed', () => {
   const a = makeRng(42), b = makeRng(42);
@@ -44,11 +44,29 @@ test('config fills safe defaults for missing / partial memories', () => {
   delete globalThis.window;
 });
 
-test('9 missions (0-8), each with briefing + objectives; one memory per mission', () => {
+test('9 missions (0-8), each with briefing + objectives', () => {
   assert.equal(LEVELS.length, 9);
   LEVELS.forEach((l, i) => { assert.equal(l.index, i); assert.ok(l.objective && l.name && l.spawn && l.briefing && l.objectives.length); });
-  assert.equal(LEVELS.length, MEMORY_COUNT);
   assert.equal(LEVELS[7].stages.length, 4);
   assert.equal(LEVELS[8].puzzle, 'coreActivation');
   assert.deepEqual(LEVELS.map((l) => l.name.toUpperCase()), ['FIRST CONTACT', 'THE LAST SPARK', 'FRAGMENTS OF YESTERDAY', 'THE SILENT CODE', 'DANCE THROUGH THE STARS', 'LOST IN TRANSMISSION', 'THE GHOST IN THE MACHINE', 'THE HEART OF EVERYTHING', 'FOREVER STARTS HERE']);
+});
+
+test('13 memories spread over the 9 missions, each restored exactly once, in order', () => {
+  assert.equal(LEVEL_MEMORIES.length, LEVELS.length);
+  assert.deepEqual(LEVEL_MEMORIES.flat(), Array.from({ length: MEMORY_COUNT }, (_, i) => i));
+  LEVELS.forEach((_, l) => assert.ok(memoriesFor(l).length >= 1));
+  assert.equal(levelForMemory(5), 4);
+  assert.equal(levelForMemory(12), 8);
+  assert.deepEqual(unlockedMemories({ level: 5, completed: {} }), [0, 1, 2, 3, 4, 5]);
+  assert.deepEqual(unlockedMemories({ level: 8, completed: { 8: {} } }), Array.from({ length: 13 }, (_, i) => i));
+});
+
+test('memory `photos` list and the captioned galleries are read', () => {
+  globalThis.window = { BIRTHDAY: { memories: [{ photos: ['a.jpg', 'b.jpg'] }] }, GALLERY: { her: [{ image: 'h.jpg', caption: 'hi' }, 'g.jpg', { caption: 'no image' }], ours: ['f.jpg'] } };
+  const cfg = loadConfig();
+  assert.deepEqual(cfg.memories[0].photos, ['a.jpg', 'b.jpg']);
+  assert.deepEqual(cfg.herGallery, [{ src: 'h.jpg', caption: 'hi' }, { src: 'g.jpg', caption: '' }]);
+  assert.deepEqual(cfg.ourFavourites, [{ src: 'f.jpg', caption: '' }]);
+  delete globalThis.window;
 });

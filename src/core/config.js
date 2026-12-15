@@ -20,7 +20,7 @@ const DEFAULTS = {
   credits: '',
 };
 
-export const MEMORY_COUNT = 9;
+export const MEMORY_COUNT = 13;
 
 const clean = (v, fallback) => (typeof v === 'string' && v.trim() ? v : fallback);
 const list = (v) => (Array.isArray(v) ? v : typeof v === 'string' && v.trim() ? [v] : []).filter((x) => typeof x === 'string' && x.trim());
@@ -35,7 +35,7 @@ export function loadConfig() {
   cfg.memories = Array.from({ length: MEMORY_COUNT }, (_, i) => {
     const m = mem[i] || {};
     const main = clean(m.image, clean(m.photo, ''));
-    const photos = [...new Set([main, ...list(m.gallery)].filter(Boolean))];
+    const photos = [...new Set([main, ...list(m.photos), ...list(m.gallery)].filter(Boolean))];
     return {
       title: clean(m.title, `Memory ${i + 1}`),
       mission: clean(m.mission, ''),
@@ -45,6 +45,11 @@ export function loadConfig() {
       photos, // [main, ...gallery]
     };
   });
+  // photo galleries with captions (public/gallery.config.js)
+  const gal = (typeof window !== 'undefined' && window.GALLERY) || {};
+  const pics = (v) => (Array.isArray(v) ? v : []).map((p) => (typeof p === 'string' ? { src: p, caption: '' } : { src: clean(p?.image, clean(p?.src, '')), caption: clean(p?.caption, '') })).filter((p) => p.src);
+  cfg.herGallery = pics(gal.her);
+  cfg.ourFavourites = pics(gal.ours);
   // older configs had a separate `gallery` list for the ending — keep those photos too
   cfg.extraGallery = Array.isArray(raw.gallery) ? raw.gallery.filter((g) => g && g.photo) : [];
   for (const k of ['playerRobotName', 'companionRobotName', 'herName', 'gameTitle', 'gameSubtitle', 'tagline', 'birthdayLine', 'endingLine']) cfg[k] = clean(cfg[k], DEFAULTS[k]);

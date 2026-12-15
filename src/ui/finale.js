@@ -52,7 +52,10 @@ export class Finale {
   async run(memories) {
     audio.setTrack('final');
     // ---- scene 3: the memories
-    const photos = memories.flatMap((m) => (m.photos[0] ? [{ src: m.photos[0], title: m.title }] : []));
+    const photos = [
+      ...memories.flatMap((m) => (m.photos[0] ? [{ src: m.photos[0], title: m.title }] : [])),
+      ...(this.cfg.ourFavourites || []).map((p) => ({ src: p.src, title: p.caption })),
+    ];
     const imgs = await loadImages(photos.map((p) => p.src));
     this.holos = photos.map((p, i) => ({ img: imgs[i], title: p.title, k: i, n: photos.length, x: 0, y: 0, s: 0.2, a: 0 })).filter((h) => h.img);
     this.setPhase('orbit');
@@ -236,6 +239,7 @@ export class Finale {
 
   _placeHolos(W, H, centre, t, sc) {
     const n = this.holos.length;
+    const fit = Math.min(1, Math.sqrt(10 / Math.max(1, n)));
     const out = [];
     this.holos.forEach((h, i) => {
       let tx, ty, ts, depth, alpha;
@@ -257,6 +261,7 @@ export class Finale {
       } else {
         tx = W / 2 + Math.cos(i + t * 0.05) * W * 0.45; ty = H * 0.15 + (i % 3) * 30; depth = 0; ts = 0.25; alpha = 0.1;
       }
+      ts *= fit; // many photos → slightly smaller so the heart stays readable
       h.x += (tx - h.x) * 0.06; h.y += (ty - h.y) * 0.06; h.s += (ts - h.s) * 0.06; h.a += (alpha - h.a) * 0.06;
       out.push({ ...h, depth, base: 130 * Math.max(0.7, Math.min(1.3, W / 1100)) });
     });

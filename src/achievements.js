@@ -1,6 +1,6 @@
 // Achievements (hidden ones show as ??? until unlocked).
 export const ACHIEVEMENTS = {
-  collector: { name: 'Memory Keeper', desc: 'Restore all 9 memories.' },
+  collector: { name: 'Memory Keeper', desc: 'Restore every memory.' },
   flawless: { name: 'Flawless', desc: 'Finish a mission with no errors and no hints.' },
   bestfriends: { name: 'Best Friends', desc: 'Say hi to your companion 5 times.', hidden: true },
   treasure: { name: 'Treasure Hunter', desc: 'Pick up 6 keepsakes your companion sniffed out.', hidden: true },
