@@ -134,6 +134,36 @@ On phones there is a virtual joystick (drag on the left side) and **USE / MAP / 
 
 ---
 
+## The Carefree Ship
+
+A second, bigger ship on the main menu (**The Carefree Ship 🔒**) with no missions and no failing. It's for wandering around together.
+
+**Getting in (every visit):**
+1. **The date question.** It is set in `carefree` in `birthday.config.js` (question, hint, answer as `DD/MM/YYYY`). She types day, month and year into three boxes. The **Hint** button shows the hint, and it also appears by itself after two wrong tries.
+2. **A 4×4 photo puzzle.** It is made from a random photo in `ours` (`gallery.config.js`). She taps two pieces to swap them, and can use **Peek** or **Reshuffle**.
+
+**On board:**
+- **11 rooms.** About 35% wider and 40% taller than the story ship.
+- **Four arcade games, one in each corner:**
+  - Star Catcher (Pixel Arcade)
+  - Photo Match with her photos (Starlight Lounge)
+  - Whack-a-Glitch (Bubble Bay)
+  - Bolt Says (Music Deck)
+
+  High scores are saved.
+- **Door puzzles.** Doors marked **?** open with a small puzzle: lights-out, symbol dials, wire colours or one of Bolt's riddles. Each corner room has two such doors, and solved doors stay open.
+- **Hall of Fame photo walls.** They hang in the corridors and the atrium, each with 1–3 random photos (memories, her gallery and your favourites), reshuffled every visit. Bolt comments on them as she walks past. Pressing **E** opens them full screen with his explanation underneath.
+- **Random feel-good events, about once a minute:**
+  - a reactor "meltdown": give the reactor a pat, or it makes popcorn
+  - a gravity glitch
+  - a disco malfunction
+  - a meteor shower
+  - a bubble leak
+  - a power nap with Bolt's flashlight
+  - a stowaway space kitten
+- **Little things to do:** water the plants, look at the stars, nap, get a snack, read a book, play the piano, start the jukebox. **M** or the atrium directory shows the map.
+- **Luna and Bolt chat.** There are 36 little conversations, some with winks at well-known cartoons and anime. They play on both ships, and also when she says hi to Bolt.
+
 ## Deploying
 
 `npm run build` creates a static `dist/` folder with relative paths that works on any host:
@@ -147,8 +177,9 @@ Anyone with the link can see the photos, so don't publish anything you want to k
 ## Tests
 
 ```bash
-npm test                              # 104 unit tests: puzzle generators + solvers, map, scoring, config
+npm test                              # 114 unit tests: puzzle generators + solvers, maps, scoring, config, Carefree Ship
 npm run build && npm run test:e2e     # full browser playthrough (installed Edge; --channel chrome for Chrome)
+node tests/e2e/carefree.mjs           # the Carefree Ship: gate, doors, games, events, phone (test-results/carefree/)
 ```
 
 The end-to-end run plays the production build from the title screen to the final scene on desktop, plus a phone pass. It covers 61 checks and saves screenshots to `test-results/e2e/`. `/lab.html?puzzle=<id>&diff=hard` (dev server) opens a single mission in isolation.
@@ -161,13 +192,14 @@ public/gallery.config.js      ← photo captions (Through My Eyes gallery, final
 public/memories/, public/audio/
 src/
   main.js, game.js            game flow: missions, rewards, ending, saving
-  levels.js, achievements.js
+  levels.js, achievements.js, banter.js (Luna + Bolt conversations)
+  carefree/  the Carefree Ship: layout, world, gate, door puzzles, arcade games, events
   core/      audio, input, save, difficulty, rng, config
   world/     ship map, collision, map renderer, World (movement, companion, drones, lighting)
   entities/  sprites.js (Luna, Bolt, drones)
   missions/  missionPanel + CONTRACT.md, puzzles/<id>.js + .logic.js
   ui/        HUD, dialogue, menus/title, mission cards, photos + viewer, memory reveal + archive, finale
-  styles/    tokens, base, ui, memories
+  styles/    tokens, base, ui, memories, carefree
 tests/unit, tests/e2e
 lab.html, src/lab.js          dev-only mission lab (not part of the build)
 _archive/                     the first version of the game, kept for reference only

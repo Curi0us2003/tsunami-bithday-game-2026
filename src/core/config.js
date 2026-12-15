@@ -18,6 +18,11 @@ const DEFAULTS = {
   endingLine: 'Every universe has its own story.\nThis one is my favourite.',
   finalLetter: { title: 'Happy Birthday', message: '', signature: '', image: '' },
   credits: '',
+  carefree: {
+    question: 'The date we can consider the start of our romantic relationship?',
+    hint: 'The day we first got intimate',
+    answer: '08/09/2026',
+  },
 };
 
 export const MEMORY_COUNT = 13;
@@ -30,6 +35,7 @@ export function loadConfig() {
   const cfg = { ...DEFAULTS, ...raw };
   cfg.music = { ...(raw.music || {}) };
   cfg.finalLetter = { ...DEFAULTS.finalLetter, ...(raw.finalLetter || {}) };
+  cfg.carefree = { ...DEFAULTS.carefree, ...(raw.carefree || {}) };
   cfg.finalLetter.image = clean(cfg.finalLetter.image, clean(cfg.finalLetter.photo, ''));
   const mem = Array.isArray(raw.memories) ? raw.memories : [];
   cfg.memories = Array.from({ length: MEMORY_COUNT }, (_, i) => {

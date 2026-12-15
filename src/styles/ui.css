@@ -258,11 +258,12 @@ kbd {
 @keyframes toast-in { from { opacity: 0; transform: translateY(-10px); } }
 
 .room-banner {
-  position: fixed; left: 50%; top: 26%; transform: translateX(-50%); z-index: 15; text-align: center; pointer-events: none !important;
+  /* high up, clear of the robots and their speech bubbles in the middle of the screen */
+  position: fixed; left: 50%; top: max(86px, 11vh); transform: translateX(-50%); z-index: 15; text-align: center; pointer-events: none !important;
   animation: banner 2.6s ease-out forwards;
 }
 .room-banner span { display: block; font-family: var(--font-mono); font-size: 11px; letter-spacing: 6px; color: var(--cyan); }
-.room-banner b { display: block; font-family: var(--font-display); font-weight: 900; font-size: clamp(22px, 5vw, 38px); letter-spacing: 6px; color: #fff; text-transform: uppercase; }
+.room-banner b { display: block; font-family: var(--font-display); font-weight: 900; font-size: clamp(20px, 4.2vw, 32px); letter-spacing: 6px; color: #fff; text-transform: uppercase; }
 @keyframes banner { 0% { opacity: 0; letter-spacing: 14px; } 15% { opacity: 1; letter-spacing: 6px; } 75% { opacity: 1; } 100% { opacity: 0; } }
 
 .boot-veil { position: fixed; inset: 0; z-index: 35; background: #000; display: flex; align-items: center; justify-content: center; transition: opacity 1.3s; }
@@ -365,3 +366,5 @@ kbd {
 .scene-caption b { display: block; font-family: var(--font-display); font-weight: 900; letter-spacing: 8px; font-size: clamp(22px, 5vw, 40px); color: #fff; text-shadow: 0 0 24px rgba(255, 111, 181, 0.6); }
 
 @media (max-width: 480px) { .title-kicker { letter-spacing: 2px; font-size: 11px; } .title-main { letter-spacing: 3px; } }
+
+@media (max-width: 600px) { .room-banner { top: 136px; } }

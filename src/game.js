@@ -20,6 +20,8 @@ import {
 import { resultsScreen, memoryReveal, archiveRoom } from './ui/archive.js';
 import { missionIntro } from './ui/missionIntro.js';
 import { Finale } from './ui/finale.js';
+import { playBanter, makeBanterDeck } from './banter.js';
+import { CarefreeMode } from './carefree/mode.js';
 
 const PUZZLES = Object.fromEntries(
   Object.entries(import.meta.glob('./missions/puzzles/*.js'))
@@ -40,6 +42,7 @@ export class Game {
   constructor(canvas, ui) {
     this.cfg = CFG;
     this.ui = ui;
+    this.canvas = canvas;
     this.dev = new URLSearchParams(location.search).has('dev');
     this.save = loadSave();
     this.settings = loadSettings();
@@ -50,6 +53,8 @@ export class Game {
     this.panel = null;
     this.mapView = null;
     this.idle = 0;
+    this.chat = 25;              // seconds until the robots chat on their own
+    this.nextBanter = makeBanterDeck();
     this.world = new World(canvas, this._worldHooks());
     this.hud = new Hud(ui, this);
     this.dialogue = new Dialogue(ui, { player: CFG.playerRobotName, companion: CFG.companionRobotName, accent: CFG.playerAccentColor });
@@ -91,6 +96,7 @@ export class Game {
       return this.newGame();
     }
     if (id === 'archive') return this.openArchive();
+    if (id === 'carefree') return this.enterCarefree();
     if (id === 'settings') { await settingsScreen(this.ui, this); t.renderMenu(); return; }
     if (id === 'credits') return creditsScreen(this.ui, this.cfg);
     if (id === 'levels') {
@@ -99,6 +105,22 @@ export class Game {
       t.destroy(); this.title = null;
       return this.devStart(l);
     }
+  }
+
+  /** THE CAREFREE SHIP: two-step gate over the title, then free roaming until she leaves. */
+  async enterCarefree() {
+    if (this.carefree) return;
+    this.mode = 'carefree-gate';
+    const cm = (this.carefree = new CarefreeMode(this));
+    const passed = await cm.gate();
+    if (!passed) { this.carefree = null; this.mode = 'title'; this.title?.renderMenu(); return; }
+    this.title?.destroy(); this.title = null;
+    this.hud.show(false);
+    this.mode = 'carefree';
+    await cm.start();
+    this.carefree = null;
+    this.world.resize();
+    this.showTitle();
   }
 
   async newGame() {
@@ -131,6 +153,7 @@ export class Game {
 
   // ================================================================ levels
   async startLevel(i, { restart = false, cinematic = false, resume = false, intro = !resume, card = !restart } = {}) {
+    this._banter?.(); this._banter = null;
     const s = this.save;
     const L = LEVELS[i];
     s.level = i;
@@ -279,7 +302,13 @@ export class Game {
   _frame(now) {
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
-    const inWorld = this.mode !== 'title' && this.mode !== 'finale';
+    if (this.mode === 'carefree' && this.carefree) {
+      this.carefree.frame(dt);
+      this.input.endFrame();
+      requestAnimationFrame(this._frame);
+      return;
+    }
+    const inWorld = this.mode !== 'title' && this.mode !== 'finale' && this.mode !== 'carefree-gate' && this.mode !== 'carefree';
     if (inWorld) {
       if (this.mode === 'play' && !this.dialogue.active) this._playInput(dt);
       else if (this.dialogue.active && this.input.hit('e', ' ', 'enter')) this.dialogue.advance();
@@ -315,6 +344,9 @@ export class Game {
     if (inp.hit('h')) this.askHint();
     if (inp.hit('escape')) this.pause();
     if (this.dev && inp.hit('f9')) this.devApi().solve();
+    // the robots chat now and then while she explores
+    this.chat -= dt;
+    if (this.chat <= 0 && !this.world.bolt.say && !this.world.player.say && !this._banter) this.banter();
     // idle hints
     this.idle += dt;
     if (this.diff.idleHints && this.idle > 55 && !this.world.bolt.say) {
@@ -439,9 +471,17 @@ export class Game {
     if (fresh && ls.collected.length === total) setTimeout(() => toast(this.ui, this.levelDef.type === 'clues' ? 'All terminals read — head to the console' : 'All evidence collected — make your accusation at Command'), 400);
   }
 
+  /** a little conversation between the two robots */
+  banter() {
+    this.chat = 40 + Math.random() * 30;
+    this._banter?.();
+    this._banter = playBanter(this.world, this.nextBanter(), this.cfg, () => { this._banter = null; });
+  }
+
   petBolt() {
     const st = this.save.stats;
     st.boltPets++;
+    if (!this._banter && st.boltPets % 2 === 0) { this.world.setPlayerMood('happy', 1.5); this.world.burst(this.world.bolt.x, this.world.bolt.y - 40, '255,111,181', 8, 60, true); this.banter(); if (st.boltPets >= 5) this.achieve('bestfriends'); this.persist(); return; }
     this.world.boltSay(BOLT_PET[st.boltPets % BOLT_PET.length], st.boltPets % 3 === 0 ? 'love' : 'happy', 3);
     this.world.setPlayerMood('happy', 1.5);
     this.world.burst(this.world.bolt.x, this.world.bolt.y - 40, '255,111,181', 8, 60, true);
@@ -597,6 +637,7 @@ export class Game {
 
   /** FOREVER STARTS HERE — scenes 1-2 in the ship, then scenes 3-6 in the Finale cinematic. */
   async finaleSequence() {
+    this._banter?.(); this._banter = null;
     const s = this.save, w = this.world;
     s.finished = true;
     if (s.difficulty === 'insane') this.achieve('builtdifferent');
@@ -723,6 +764,14 @@ export class Game {
     const g = this;
     return {
       game: g,
+      // Carefree Ship hooks (tests only)
+      cf: () => {
+        const c = g.carefree, w = c?.world;
+        return c && w ? { mode: c.mode, room: w.currentRoom?.id, near: w.near?.type, nearId: w.near?.item?.id, player: { x: w.player.x, y: w.player.y }, event: c.event?.id || null, doors: [...w.unlocked], exhibits: w.exhibits.map((e) => e.photos.length), kitten: !!w.kitten, best: { ...c.state.best } } : { mode: g.mode };
+      },
+      cfTeleport: (x, y) => g.carefree?.world.teleport(x, y),
+      cfEvent: (id) => { const c = g.carefree; if (c.event) c.endEvent(true); c.startEvent(id); },
+      cfEndEvent: () => g.carefree?.endEvent(false),
       state: () => ({ mode: g.mode, level: g.save?.level, energy: g.energy, memories: g.save?.memories.slice(), stage: g.save ? g.ls.stage : null, room: g.world.currentRoom?.id, near: g.world.near?.type, player: { x: g.world.player.x, y: g.world.player.y }, collected: g.save ? g.ls.collected.slice() : [], finished: g.save?.finished, keepsakes: (g.save?.keepsakes || []).slice(), revealed: g.world.keepsakes.filter((k) => k.revealed && !k.found).map((k) => ({ id: k.id, x: k.x, y: k.y })), drones: g.world.drones.length, difficulty: g.save?.difficulty, achievements: Object.keys(g.save?.achievements || {}), settings: { ...g.settings }, collectibles: g.world.collectibles.map((c) => ({ id: c.id, x: c.x, y: c.y, read: c.read })) }),
       solve: () => g.panel?.debugSolve(),
       teleport: (x, y) => g.world.teleport(x, y),

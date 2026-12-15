@@ -1,0 +1,123 @@
+/* ============================ THE CAREFREE SHIP ============================ */
+
+/* ---- shared panel ---- */
+.cf-overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: radial-gradient(ellipse at center, rgba(40, 14, 50, 0.82), rgba(2, 3, 9, 0.94)); opacity: 0; transition: opacity 0.25s; overflow-y: auto; }
+.cf-overlay.in { opacity: 1; }
+.cf-overlay.out { opacity: 0; }
+.cf-panel { position: relative; width: min(560px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; padding: 22px 22px 20px; text-align: center;
+  background: linear-gradient(180deg, rgba(20, 16, 40, 0.97), rgba(8, 10, 24, 0.97)); border: 1px solid rgba(255, 111, 181, 0.45);
+  border-radius: 14px; box-shadow: 0 0 40px rgba(255, 111, 181, 0.18), inset 0 0 30px rgba(54, 226, 255, 0.05); transform: translateY(10px) scale(0.98); transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s; }
+.cf-overlay.in .cf-panel { transform: none; }
+.cf-panel.granted { border-color: var(--green); box-shadow: 0 0 50px rgba(70, 240, 160, 0.35); }
+.cf-head span { display: block; font-family: var(--font-mono); font-size: 11px; letter-spacing: 3px; color: var(--pink); }
+.cf-head h2 { margin: 6px 0 14px; font-family: var(--font-display); font-size: clamp(18px, 4.6vw, 24px); letter-spacing: 2px; color: var(--white); }
+.cf-x { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line-hi); background: rgba(10, 22, 36, 0.8); color: var(--white); cursor: pointer; }
+.cf-x:hover, .cf-x:focus-visible { border-color: var(--pink); color: var(--pink); outline: none; }
+.cf-q { margin: 4px 0 16px; font-family: var(--font-ui); font-size: 20px; line-height: 1.35; color: var(--white); }
+.cf-q.small { font-size: 16px; color: var(--muted); }
+.cf-msg { min-height: 22px; margin: 12px 0 4px; font-family: var(--font-ui); font-size: 16px; color: var(--muted); }
+.cf-msg.ok { color: var(--green); }
+.cf-msg.bad { color: var(--red); }
+.cf-msg.warn { color: var(--yellow); }
+.cf-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+.cf-col { display: flex; flex-direction: column; gap: 10px; align-items: stretch; max-width: 320px; margin: 0 auto; }
+
+/* ---- gate: date ---- */
+.cf-date { display: flex; align-items: flex-start; justify-content: center; gap: 8px; }
+.cf-date label { display: flex; flex-direction: column; gap: 4px; }
+.cf-date input { width: 64px; height: 56px; text-align: center; font-family: var(--font-display); font-size: 22px; color: var(--white);
+  background: rgba(4, 10, 20, 0.9); border: 1px solid var(--line-hi); border-radius: 10px; outline: none; }
+.cf-date input.yr { width: 96px; }
+.cf-date input:focus { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(255, 111, 181, 0.2); }
+.cf-date small { font-family: var(--font-mono); font-size: 10px; letter-spacing: 2px; color: var(--muted); }
+.cf-date b { font-size: 26px; color: var(--muted); line-height: 56px; }
+.cf-date.shake { animation: cfShake 0.4s; }
+@keyframes cfShake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.cf-hint { margin: 14px auto 0; max-width: 380px; padding: 10px 14px; border-radius: 10px; border: 1px dashed rgba(255, 210, 74, 0.5); color: var(--yellow); font-family: var(--font-ui); font-size: 16px; }
+
+/* ---- gate: 4x4 photo puzzle ---- */
+.jig { position: relative; margin: 0 auto; border-radius: 6px; overflow: hidden; background: #05060d; box-shadow: 0 0 0 2px rgba(54, 226, 255, 0.35); }
+.jig-t { position: absolute; padding: 0; border: 0; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55); transition: box-shadow 0.15s, filter 0.15s; }
+.jig-t.ok { box-shadow: inset 0 0 0 1px rgba(70, 240, 160, 0.35); }
+.jig-t.sel { box-shadow: inset 0 0 0 3px var(--pink); filter: brightness(1.2); z-index: 2; }
+.jig-t:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; z-index: 3; }
+.jig-peek { position: absolute; inset: 0; background-size: 100% 100%; opacity: 0; transition: opacity 0.25s; z-index: 5; pointer-events: none; }
+.jig.peek .jig-peek, .jig.done .jig-peek { opacity: 1; }
+.jig.done { box-shadow: 0 0 0 2px var(--green), 0 0 40px rgba(70, 240, 160, 0.4); }
+
+/* ---- door puzzles ---- */
+.lo-grid { display: grid; grid-template-columns: repeat(3, 72px); gap: 10px; justify-content: center; }
+.lo-cell { width: 72px; height: 72px; border-radius: 12px; border: 2px solid var(--line-hi); background: #101a2a; cursor: pointer; transition: background 0.2s, box-shadow 0.2s; }
+.lo-cell.on { background: radial-gradient(circle, #ffe680, #ffb020); border-color: #ffd24a; box-shadow: 0 0 18px rgba(255, 210, 74, 0.6); }
+.dl-row { display: flex; gap: 14px; justify-content: center; font-size: 34px; }
+.dl-row.target { margin-bottom: 8px; opacity: 0.85; }
+.dl { width: 76px; height: 76px; border-radius: 50%; border: 2px solid var(--line-hi); background: #0c1424; font-size: 34px; cursor: pointer; transition: transform 0.2s, border-color 0.2s; }
+.dl:active { transform: rotate(60deg); }
+.dl.ok { border-color: var(--green); box-shadow: 0 0 14px rgba(70, 240, 160, 0.4); }
+.wr { position: relative; display: grid; grid-template-columns: 60px 1fr 60px; height: 240px; max-width: 360px; margin: 0 auto; }
+.wr-col { display: flex; flex-direction: column; justify-content: space-around; align-items: center; }
+.wr-svg { width: 100%; height: 100%; }
+.wr-end { width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--c); background: color-mix(in srgb, var(--c) 30%, #0a0f1c); cursor: pointer; }
+.wr-end.sel { box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.6), 0 0 18px var(--c); }
+.wr-end.done { background: var(--c); }
+.rd-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 420px; margin: 0 auto; }
+.rd-opt.ok { border-color: var(--green); color: var(--green); }
+.rd-opt.no { opacity: 0.4; }
+
+/* ---- arcade games ---- */
+.cf-game .cf-panel { width: min(560px, 100%); }
+.gm-canvas { width: 100%; max-width: 480px; aspect-ratio: 4 / 3; border-radius: 8px; touch-action: none; display: block; margin: 0 auto; }
+.gm-end { margin-top: 14px; padding: 14px; border-radius: 12px; background: rgba(4, 10, 20, 0.8); border: 1px solid rgba(255, 210, 74, 0.4); }
+.gm-end h3 { margin: 0; font-family: var(--font-display); font-size: 15px; letter-spacing: 2px; color: var(--muted); }
+.gm-end b { display: block; margin: 6px 0; font-family: var(--font-display); font-size: 30px; color: var(--yellow); }
+.gm-end p { margin: 0; color: var(--white); font-family: var(--font-ui); }
+.pm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 440px; margin: 0 auto; }
+.pm-card { position: relative; aspect-ratio: 3 / 4; padding: 0; border: 0; background: none; cursor: pointer; perspective: 600px; }
+.pm-card span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 8px; backface-visibility: hidden; transition: transform 0.4s; overflow: hidden; }
+.pm-back { background: linear-gradient(135deg, #3a1d5c, #1a0f33); border: 1px solid rgba(255, 111, 181, 0.5); color: var(--pink); font-size: 24px; }
+.pm-front { background: #0b0c14; border: 1px solid var(--cyan); transform: rotateY(180deg); font-size: 34px; }
+.pm-front img { width: 100%; height: 100%; object-fit: cover; }
+.pm-card.flip .pm-back { transform: rotateY(180deg); }
+.pm-card.flip .pm-front { transform: rotateY(360deg); }
+.pm-card.got .pm-front { border-color: var(--green); box-shadow: 0 0 12px rgba(70, 240, 160, 0.5); }
+.wg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 360px; margin: 0 auto; }
+.wg-hole { aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--line-hi); background: radial-gradient(circle at 50% 70%, #05080f, #16263c); font-size: 38px; cursor: pointer; overflow: hidden; touch-action: manipulation; }
+.wg-hole span { display: inline-block; transform: translateY(120%); transition: transform 0.12s; }
+.wg-hole.up span { transform: none; }
+.wg-hole.ouch { background: #4a1020; }
+.bs-pads { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 320px; margin: 0 auto; }
+.bs-pad { aspect-ratio: 1; border-radius: 18px; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 22%, #0a0f1c); cursor: pointer; transition: background 0.1s, box-shadow 0.1s; touch-action: manipulation; }
+.bs-pad.lit { background: var(--c); box-shadow: 0 0 30px var(--c); }
+
+/* ---- the ship HUD ---- */
+.cf-hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; font-family: var(--font-ui); }
+.cf-tl { position: absolute; left: 16px; top: 14px; padding: 10px 14px; border-radius: 10px; background: rgba(8, 10, 24, 0.75); border: 1px solid rgba(255, 111, 181, 0.35); }
+.cf-tl b { display: block; font-family: var(--font-display); font-size: 13px; letter-spacing: 3px; color: var(--pink); }
+.cf-room { font-family: var(--font-mono); font-size: 12px; letter-spacing: 2px; color: var(--muted); }
+.cf-event { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 8px 16px; border-radius: 10px; text-align: center;
+  background: rgba(30, 10, 30, 0.85); border: 1px solid var(--yellow); animation: cfPulse 1.4s infinite; }
+.cf-event.hidden { display: none; }
+.cf-event b { display: block; font-family: var(--font-display); font-size: 13px; letter-spacing: 1px; color: var(--yellow); }
+.cf-event span { font-size: 14px; color: var(--white); }
+@keyframes cfPulse { 50% { box-shadow: 0 0 18px rgba(255, 210, 74, 0.4); } }
+.cf-mini { position: absolute; right: 16px; top: 14px; width: 200px; height: 130px; border-radius: 8px; border: 1px solid var(--line-hi); }
+.cf-keys { position: absolute; left: 16px; bottom: 14px; padding: 8px 12px; border-radius: 8px; background: rgba(8, 10, 24, 0.7); color: var(--muted); font-size: 13px; }
+.cf-touch { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 10px; align-items: flex-end; pointer-events: auto; }
+.cf-touch .tbtn { position: static; width: 54px; height: 54px; border-radius: 50%; font-family: var(--font-display); font-size: 11px; font-weight: 800; color: var(--white); background: rgba(10, 22, 36, 0.85); border: 1px solid var(--line-hi); cursor: pointer; }
+.cf-touch .cf-use { width: 82px; height: 82px; font-size: 16px; border: 2px solid var(--cyan); }
+.cf-nap { position: fixed; inset: 0; z-index: 65; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #02030a; opacity: 0; transition: opacity 0.5s; color: var(--white); font-family: var(--font-ui); text-align: center; padding: 16px; }
+.cf-nap.in { opacity: 1; }
+.cf-nap b { font-family: var(--font-display); font-size: 40px; letter-spacing: 8px; color: var(--pink); animation: cfPulse 1.4s infinite; }
+.cf-mapview canvas { max-width: 100%; height: auto !important; border-radius: 8px; }
+.cf-mapview .cf-panel { width: min(820px, 100%); }
+.vw-cap { white-space: pre-line; }
+
+@media (max-width: 600px) {
+  .cf-mini { width: 130px; height: 85px; }
+  .cf-tl { padding: 8px 10px; }
+  .cf-event { top: 76px; }
+  .lo-grid { grid-template-columns: repeat(3, 64px); }
+  .lo-cell { width: 64px; height: 64px; }
+}
+@media (prefers-reduced-motion: reduce) { .cf-event, .cf-nap b { animation: none; } .cf-date.shake { animation: none; } }

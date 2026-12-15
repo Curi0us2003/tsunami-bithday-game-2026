@@ -2,6 +2,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/ui.css';
 import './styles/memories.css';
+import './styles/carefree.css';
 import { Game } from './game.js';
 
 const game = new Game(document.getElementById('world'), document.getElementById('ui'));

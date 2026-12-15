@@ -64,6 +64,7 @@ export class TitleScreen {
       hasSave ? ['continue', g.save.finished ? 'Continue Journey · Explore' : 'Continue Journey', true] : null,
       ['new', 'Start Journey', !hasSave],
       ['archive', 'Memory Archive'],
+      ['carefree', 'The Carefree Ship 🔒'],
       ['settings', 'Settings'],
       ['credits', 'Credits'],
       g.dev ? ['levels', 'Level Select (dev)'] : null,
