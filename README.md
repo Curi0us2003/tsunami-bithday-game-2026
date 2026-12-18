@@ -220,7 +220,7 @@ node tests/e2e/carefree.mjs           # the Carefree Ship + click reactions: gat
 node tests/e2e/birthday.mjs           # birthday mode: countdown, midnight celebration, candles, party mode on both ships
 ```
 
-The end-to-end run plays the production build from the title screen to the final scene on desktop, plus a phone pass. It covers 61 checks and saves screenshots to `test-results/e2e/`. `/lab.html?puzzle=<id>&diff=hard` (dev server) opens a single mission in isolation.
+The end-to-end run plays the production build from the title screen to the final scene on desktop, plus a phone pass. It covers 66 checks and saves screenshots to `test-results/e2e/`. `/lab.html?puzzle=<id>&diff=hard` (dev server) opens a single mission in isolation.
 
 ## Project structure
 
