@@ -19,6 +19,7 @@ const DEFAULTS = {
   finalLetter: { title: 'Happy Birthday', message: '', signature: '', image: '' },
   credits: '',
   carefree: {
+    askDate: false,
     question: 'The date we can consider the start of our romantic relationship?',
     hint: 'The day we first got intimate',
     answer: '08/09/2026',

@@ -121,3 +121,48 @@
   .lo-cell { width: 64px; height: 64px; }
 }
 @media (prefers-reduced-motion: reduce) { .cf-event, .cf-nap b { animation: none; } .cf-date.shake { animation: none; } }
+.qz-photo { width: min(320px, 100%); aspect-ratio: 4 / 3; margin: 0 auto 8px; border-radius: 10px; overflow: hidden; border: 2px solid rgba(255, 210, 74, 0.5); background: #05060d; }
+.qz-photo img { width: 100%; height: 100%; object-fit: contain; }
+.cf-polaroid { width: min(300px, 100%); margin: 0 auto; padding: 12px 12px 40px; background: #f6f1e7; border-radius: 4px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); transform: rotate(-2deg); position: relative; }
+.cf-polaroid img { width: 100%; display: block; background: #111; }
+.cf-polaroid span { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-family: var(--font-ui); font-weight: 700; color: #4a3a2a; }
+.cf-flash { position: fixed; inset: 0; z-index: 80; background: #fff; animation: cfFlash 0.5s forwards; pointer-events: none; }
+@keyframes cfFlash { to { opacity: 0; } }
+.cf-diary textarea { width: 100%; min-height: 110px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-hi); background: rgba(4, 10, 20, 0.9); color: var(--white); font-family: var(--font-ui); font-size: 16px; resize: vertical; }
+.cf-diary textarea:focus { outline: none; border-color: var(--pink); }
+.cf-notes { max-height: 200px; overflow-y: auto; margin-top: 12px; text-align: left; }
+.cf-notes p { margin: 0 0 8px; padding: 8px 12px; border-radius: 8px; background: rgba(255, 210, 74, 0.08); border-left: 3px solid var(--yellow); color: var(--white); font-family: var(--font-ui); white-space: pre-wrap; }
+.cf-notes small { display: block; color: var(--muted); font-size: 12px; }
+.cf-head { padding: 0 36px; }
+
+/* ============================ BIRTHDAY ============================ */
+.bday { position: fixed; inset: 0; z-index: 96; opacity: 0; transition: opacity 0.6s; background: #0a0420; }
+.bday.in { opacity: 1; }
+.bday.out { opacity: 0; }
+.bday-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: manipulation; }
+.bday-text { position: absolute; left: 0; right: 0; top: 9vh; padding: 0 16px; text-align: center; pointer-events: none; }
+.bday-time { display: block; font-family: var(--font-mono); font-size: clamp(12px, 2.6vw, 15px); letter-spacing: 5px; color: var(--yellow); }
+.bday-text h1 { margin: 12px 0 0; font-family: var(--font-display); font-weight: 900; font-size: clamp(26px, 7vw, 64px); line-height: 1.1; letter-spacing: 3px; color: #fff;
+  text-shadow: 0 0 24px rgba(255, 111, 181, 0.85), 0 0 60px rgba(255, 111, 181, 0.4); }
+.bday-text h1 b { color: var(--pink); }
+.bday-text h1.pop { animation: bdayPop 0.7s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes bdayPop { from { transform: scale(0.6); opacity: 0; } }
+.bday-text p { max-width: 640px; margin: 18px auto 0; font-family: var(--font-ui); font-size: clamp(16px, 3.6vw, 22px); line-height: 1.45; color: #ffe6f2; white-space: pre-line; }
+.bday-hint { position: absolute; left: 50%; bottom: calc(10vh + 190px); transform: translateX(-50%); padding: 8px 16px; border-radius: 20px; background: rgba(20, 8, 30, 0.75); border: 1px solid var(--yellow);
+  color: var(--yellow); font-family: var(--font-ui); font-size: 17px; white-space: nowrap; animation: cfPulse 1.4s infinite; pointer-events: none; }
+.bday-hint.hidden, .bday-go.hidden { display: none; }
+.bday-go { position: absolute; left: 50%; top: calc(9vh + 300px); transform: translateX(-50%); }
+.bday-skip { position: absolute; right: 16px; top: 14px; padding: 6px 12px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(0, 0, 0, 0.3); color: var(--muted); font-family: var(--font-ui); cursor: pointer; }
+.bday-count { position: fixed; z-index: 94; left: 50%; top: 14px; transform: translateX(-50%); padding: 8px 18px; border-radius: 20px; text-align: center; pointer-events: none;
+  background: rgba(30, 10, 34, 0.88); border: 1px solid var(--pink); color: #fff; font-family: var(--font-ui); box-shadow: 0 0 20px rgba(255, 111, 181, 0.3); }
+.bday-count span { display: block; font-size: 13px; color: #ffd6ea; }
+.bday-count b { font-family: var(--font-display); font-size: 22px; letter-spacing: 3px; }
+.bday-count.big { top: 50%; transform: translate(-50%, -50%); padding: 0; border: 0; background: none; box-shadow: none; }
+.bday-count.big b { display: block; font-size: clamp(90px, 26vw, 220px); color: #fff; text-shadow: 0 0 40px rgba(255, 111, 181, 0.9); }
+.bday-count.big b.tick { animation: bdayTick 1s ease-out; }
+@keyframes bdayTick { from { transform: scale(1.6); opacity: 0.2; } 30% { opacity: 1; } to { transform: scale(0.9); opacity: 0.85; } }
+.bday-ribbon { position: fixed; z-index: 12; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 6px 16px; border-radius: 18px; pointer-events: none; white-space: nowrap;
+  background: linear-gradient(90deg, rgba(194, 53, 122, 0.9), rgba(255, 111, 181, 0.9)); color: #fff; font-family: var(--font-display); font-size: 12px; letter-spacing: 2px; box-shadow: 0 0 18px rgba(255, 111, 181, 0.45); }
+@media (max-width: 600px) { .bday-ribbon { bottom: auto; top: 112px; font-size: 10px; } .bday-go { top: auto; bottom: calc(10vh + 200px); } }
+@media (prefers-reduced-motion: reduce) { .bday-text h1.pop, .bday-count.big b.tick, .bday-hint { animation: none; } }
+.title-sub.party { color: #ffd6ea; font-style: normal; font-weight: 700; text-shadow: 0 0 16px rgba(255, 111, 181, 0.8); }

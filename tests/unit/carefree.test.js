@@ -62,7 +62,7 @@ test('the Carefree Ship is bigger than the story ship', () => {
   assert.ok(ROOMS.length > SHIP.ROOMS.length);
 });
 
-test('Carefree Ship: every room reachable with doors open; corner games sit behind puzzle doors', () => {
+test('Carefree Ship: every room is reachable and no door is locked', () => {
   const col = makeCollider(() => 1, { WALK, PROPS, DOORS });
   assert.ok(col.walkable(SPAWN.x, SPAWN.y), 'spawn is walkable');
   // flood fill over a coarse grid
@@ -82,13 +82,7 @@ test('Carefree Ship: every room reachable with doors open; corner games sit behi
   }
   // the play spot in front of each arcade cabinet is reachable
   for (const g of GAMES) assert.ok(col.walkable(g.x + 30, g.y + 108), `${g.name} play spot blocked`);
-  const corner = new Set(GAMES.map((g) => g.room));
-  for (const id of corner) {
-    const tag = { arcade: 'arc', lounge: 'lng', bubble: 'bub', music: 'mus' }[id];
-    const doors = DOORS.filter((d) => d.hall.id.split('_').includes(tag));
-    assert.ok(doors.length >= 2 && doors.every((d) => d.lock), `${id} doors should all be puzzle doors`);
-  }
-  assert.ok(HALLS.filter((h) => h.lock).length >= 6);
+  assert.equal(HALLS.filter((h) => h.lock).length, 0, 'every door is open — the photo puzzle is the only lock');
 });
 
 test('photo walls get 1-3 photos each, never the same photo twice', () => {
@@ -97,4 +91,38 @@ test('photo walls get 1-3 photos each, never the same photo twice', () => {
   const all = hung.flatMap((e) => e.photos.map((p) => p.src));
   assert.equal(new Set(all).size, all.length);
   for (const e of hung) assert.ok(e.photos.length >= 1 && e.photos.length <= 3);
+});
+
+import { BOARDS, SPOTS } from '../../src/carefree/layout.js';
+import { REACTIONS, ON_BOLT, ON_LUNA, Reactor } from '../../src/entities/reactions.js';
+
+test('Hall of Fame has a board for every one of the 13 memories', () => {
+  assert.deepEqual(BOARDS.map((b) => b.memory), Array.from({ length: 13 }, (_, i) => i));
+  const fame = ROOMS.find((r) => r.id === 'fame');
+  for (const b of BOARDS) assert.ok(b.x > fame.x && b.x < fame.x + fame.w && b.y > fame.y && b.y < fame.y + fame.h);
+});
+
+test('every activity spot can be reached and used (a walkable point inside its radius)', () => {
+  const col = makeCollider(() => 1, { WALK, PROPS, DOORS });
+  assert.ok(SPOTS.length >= 25, `only ${SPOTS.length} spots`);
+  for (const s of SPOTS) {
+    let ok = false;
+    for (let a = 0; a < 16 && !ok; a++) for (const d of [0, s.r * 0.4, s.r * 0.75]) {
+      const x = s.x + Math.cos(a / 16 * Math.PI * 2) * d, y = s.y + Math.sin(a / 16 * Math.PI * 2) * d;
+      if (col.walkable(x, y, 15)) { ok = true; break; }
+    }
+    assert.ok(ok, `${s.id} spot is unreachable`);
+  }
+});
+
+test('click reactions: every reaction finishes and returns poses', () => {
+  for (const k of [...new Set([...ON_BOLT, ...ON_LUNA])]) assert.ok(REACTIONS[k], k);
+  const said = [], fx = [];
+  const r = new Reactor({ say: (w, t) => said.push(t), fx: (k) => fx.push(k) });
+  for (const k of Object.keys(REACTIONS)) {
+    r.start(k);
+    for (let t = 0; t < 6; t += 0.05) { r.update(0.05); const p = r.pose(70, 1); assert.ok(p.luna && p.bolt); }
+    assert.ok(!r.active, `${k} never ends`);
+  }
+  assert.ok(said.length > 15 && fx.length > 10);
 });

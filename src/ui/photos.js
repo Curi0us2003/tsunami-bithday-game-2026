@@ -32,7 +32,7 @@ export function photoFrame(src, { alt = '', photos = null, index = 0, title = ''
 }
 
 /** Fullscreen viewer. `photos` = urls or { src, caption }. Resolves when closed. */
-export function openViewer(photos, start = 0, title = '') {
+export function openViewer(photos, start = 0, title = '', { autoplay = 0 } = {}) {
   return new Promise((res) => {
     let i = start;
     const n = el(`<div class="viewer" role="dialog" aria-modal="true" aria-label="Photo viewer">
@@ -60,7 +60,9 @@ export function openViewer(photos, start = 0, title = '') {
       n.querySelector('.vw-pos').textContent = multi ? `${i + 1} / ${photos.length}` : '';
     };
     const go = (d) => { if (!multi) return; i = (i + d + photos.length) % photos.length; audio.sfx('hover'); show(d); };
+    const timer = autoplay && multi ? setInterval(() => go(1), autoplay) : null;
     const close = () => {
+      clearInterval(timer);
       removeEventListener('keydown', key, true);
       n.classList.remove('in'); n.classList.add('out');
       setTimeout(() => n.remove(), 250);

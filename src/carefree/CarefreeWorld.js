@@ -6,9 +6,12 @@ import { buildMapLayer } from '../world/mapRenderer.js';
 import { drawBubble } from '../world/bubble.js';
 import { drawLuna, lunaThruster, drawBolt, rr, heart } from '../entities/sprites.js';
 import { audio } from '../core/audio.js';
+import { Reactor, REACTIONS, posed, dizzyStars, LUNA_PIVOT, BOLT_PIVOT } from '../entities/reactions.js';
+import { Fireworks, Confetti } from '../entities/party.js';
 
 const TAU = Math.PI * 2;
 const PLAYER_R = 15;
+const CAKE = { x: L.SPAWN.x - 150, y: L.SPAWN.y - 40 };  // the birthday cake (Grand Atrium)
 const SPEED = 245;
 
 export class CarefreeWorld {
@@ -23,6 +26,14 @@ export class CarefreeWorld {
     this.player = { x: L.SPAWN.x, y: L.SPAWN.y, vx: 0, vy: 0, face: 1, moving: false, mood: 'happy', moodT: 2, say: null, celebrateT: 0 };
     this.bolt = { x: L.SPAWN.x + 40, y: L.SPAWN.y + 6, face: -1, moving: false, mood: 'happy', moodT: 0, say: null, path: null, trail: [] };
     this.exhibits = [];        // [{...EXHIBIT, photos:[{img, src, ...}]}]
+    this.boards = [];          // Hall of Fame: [{memory, x, y, w, title, photos:[{img, ratio, src}]}]
+    this.screenImgs = [];      // cinema screen slideshow
+    this.flowers = 0;          // seeds planted in the Greenhouse (persisted by the mode)
+    this.hamFeed = 0;          // seconds Rio & Riri are busy eating
+    const gh = L.ROOMS.find((r) => r.id === 'greenhouse');
+    let sd = 7;
+    const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    this.flowerSpots = Array.from({ length: 60 }, () => ({ x: gh.x + 30 + rnd() * (gh.w - 60), y: gh.y + 60 + rnd() * (gh.h - 90), c: ['#ff6fb5', '#ffd24a', '#c084ff', '#ff9a2e', '#ffffff'][Math.floor(rnd() * 5)], s: 0.8 + rnd() * 0.6 }));
     this.parts = [];
     this.bubbles = [];
     this.meteors = [];
@@ -34,6 +45,10 @@ export class CarefreeWorld {
     this.near = null;
     this.currentRoom = null;
     this.shake = 0;
+    this._initReactor();
+    this.party = false;            // her birthday: hats, fireworks, confetti
+    this.fw = new Fireworks();
+    this.confetti = new Confetti();
     this.stars = Array.from({ length: 320 }, () => ({ x: Math.random() * 4000, y: Math.random() * 4000, z: 0.08 + Math.random() * 0.4, s: Math.random() * 1.7 + 0.3, tw: Math.random() * 6, c: Math.random() < 0.15 ? '#ffd6e8' : Math.random() < 0.2 ? '#bfe6ff' : '#fff' }));
     this.lm = document.createElement('canvas');
     this.lctx = this.lm.getContext('2d');
@@ -78,6 +93,31 @@ export class CarefreeWorld {
     this.burst(this.player.x, this.player.y - 20, '255,111,181', 20, 120, true);
   }
 
+
+  // ------------------------------------------------------------------ click reactions (kisses, faints…)
+  _initReactor() {
+    this.reactor = new Reactor({
+      say: (who, text) => { const d = Math.min(3.4, 1.5 + text.length * 0.05); if (who === 'luna') this.lunaSay(text, 'happy', d); else this.boltSay(text, 'happy', d); },
+      fx: (kind, who) => {
+        const p = this.player, b = this.bolt;
+        const at = who === 'luna' ? { x: p.x, y: p.y - 26 } : who === 'bolt' ? { x: b.x, y: b.y - 40 } : { x: (p.x + b.x) / 2, y: (p.y + b.y) / 2 - 40 };
+        if (kind === 'hearts' || kind === 'bigheart') { this.burst(at.x, at.y, '255,111,181', kind === 'bigheart' ? 26 : 12, 80, true); audio.sfx('found'); }
+        else if (kind === 'puff') { this.burst(at.x, at.y, '235,240,255', 22, 140); audio.sfx('whoosh'); }
+        else if (kind === 'sparks' || kind === 'stars') this.burst(at.x, at.y, '255,210,74', 14, 110);
+        else if (kind === 'notes' || kind === 'zzz') this.burst(at.x, at.y, kind === 'notes' ? '255,210,80' : '190,230,255', 6, 40);
+      },
+    });
+  }
+  /** who: 'luna' | 'bolt' (or a reaction name) */
+  react(who) { return REACTIONS[who] ? (this.reactor.start(who), who) : this.reactor.click(who); }
+  /** which robot is under a screen point (for clicks) */
+  robotAtScreen(sx, sy) {
+    const S = this.scale, x = this.cam.x + sx / S, y = this.cam.y + sy / S;
+    if (Math.hypot(x - this.player.x, y - (this.player.y - 6)) < 26) return 'luna';
+    if (Math.hypot(x - this.bolt.x, y - (this.bolt.y - 18)) < 30) return 'bolt';
+    return null;
+  }
+
   // ------------------------------------------------------------------ update
   update(dt, input) {
     this.t += dt;
@@ -106,9 +146,11 @@ export class CarefreeWorld {
     const room = L.roomAt(p.x, p.y);
     if (room && room !== this.currentRoom) { this.currentRoom = room; this.hooks.onRoom?.(room); }
 
+    this.reactor.update(dt);
     this._updateBolt(dt);
     this._updateDoors(dt);
     this._updateBubbles(dt);
+    this.hamFeed = Math.max(0, this.hamFeed - dt);
     this._updateKitten(dt);
     this._updateNear();
     this._ambient(dt);
@@ -124,6 +166,7 @@ export class CarefreeWorld {
     const b = this.bolt, p = this.player;
     if (b.moodT > 0 && (b.moodT -= dt) <= 0) b.mood = 'normal';
     if (b.say && (b.say.t -= dt) <= 0) b.say = null;
+    if (b.stay) { b.moving = false; return; }
     let tx, ty, speed = 260;
     if (b.path && b.path.length) {
       tx = b.path[0].x; ty = b.path[0].y; speed = 190;
@@ -165,10 +208,12 @@ export class CarefreeWorld {
     for (const g of L.GAMES) cands.push({ type: 'game', item: g, x: g.x + 30, y: g.y + 108, r: 64 });
     for (const s of L.SPOTS) cands.push({ type: 'spot', item: s, x: s.x, y: s.y, r: s.r });
     for (const e of this.exhibits) if (e.photos.length) cands.push({ type: 'exhibit', item: e, x: e.x, y: e.y + 48, r: 80 });
+    for (const bd of this.boards) if (bd.photos.length) cands.push({ type: 'board', item: bd, x: bd.x, y: bd.y + 34, r: 80 });
     for (const d of L.DOORS) if (this.isLocked(d)) cands.push({ type: 'door', item: d, x: d.cx, y: d.cy, r: 92 });
     if (this.kitten && !this.kitten.happy) cands.push({ type: 'kitten', item: this.kitten, x: this.kitten.x, y: this.kitten.y, r: 60 });
     let best = null, bd = Infinity;
     for (const c of cands) { const d = Math.hypot(c.x - p.x, c.y - p.y); if (d < c.r && d < bd) { best = c; bd = d; } }
+    if (this.party && !best && Math.hypot(CAKE.x - p.x, CAKE.y + 30 - p.y) < 75) best = { type: 'cake', x: CAKE.x, y: CAKE.y + 30 };
     if (!best && Math.hypot(this.bolt.x - p.x, this.bolt.y - p.y) < 50) best = { type: 'bolt', x: this.bolt.x, y: this.bolt.y };
     this.near = this.frozen ? null : best;
   }
@@ -263,6 +308,7 @@ export class CarefreeWorld {
       c.globalAlpha = 0.35 + Math.sin(t * 2 + s.tw) * 0.3; c.fillStyle = s.c; c.fillRect(x, y, s.s, s.s);
     }
     c.globalAlpha = 1;
+    if (this.party) { this.fw.update(dt, { x: 0, y: 0, w: W, h: H * 0.75 }, 0.6); this.fw.draw(c); }
     for (const m of this.meteors) {
       const g = c.createLinearGradient(m.x, m.y, m.x + m.len * 0.6, m.y - m.len);
       g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,200,240,0)');
@@ -276,12 +322,15 @@ export class CarefreeWorld {
     this._drawExhibits(c, t);
     this._drawGames(c, t);
     this._drawReactor(c, t);
+    this._drawScenery(c, t);
     const actors = [];
     const cel = p.celebrateT > 0 || this.fx.disco;
     const floaty = this.fx.slippery ? Math.sin(t * 2) * 6 - 8 : 0;
-    actors.push({ y: p.y, f: () => drawLuna(c, p.x, p.y + floaty - (cel ? Math.abs(Math.sin(t * 9)) * 10 : 0), { t, face: p.face, mood: p.mood, color: this.hooks.accent?.(), tilt: cel ? Math.sin(t * 10) * 0.8 : this.fx.slippery ? Math.sin(t * 1.3) * 0.5 : 0 }) });
-    actors.push({ y: this.bolt.y + 4, f: () => drawBolt(c, this.bolt.x, this.bolt.y - (this.fx.disco ? Math.abs(Math.sin(t * 8 + 1)) * 8 : 0), { t, face: this.bolt.face, mood: this.bolt.mood, moving: this.bolt.moving, wave: this.fx.disco }) });
+    const b = this.bolt, P = this.reactor.pose(Math.abs(b.x - p.x), Math.sign(b.x - p.x) || 1);
+    actors.push({ y: p.y, f: () => { posed(c, p.x, p.y + floaty - (cel ? Math.abs(Math.sin(t * 9)) * 10 : 0), 1, P.luna, LUNA_PIVOT, () => drawLuna(c, 0, 0, { t, hat: this.party, face: p.face, mood: P.luna.mood || p.mood, color: this.hooks.accent?.(), tilt: P.luna.tilt ?? (cel ? Math.sin(t * 10) * 0.8 : this.fx.slippery ? Math.sin(t * 1.3) * 0.5 : 0) })); if (P.luna.mood === 'dizzy') dizzyStars(c, p.x + (P.luna.dx || 0), p.y - 26, 0.5, t); } });
+    actors.push({ y: b.y + 4, f: () => { posed(c, b.x, b.y - (this.fx.disco ? Math.abs(Math.sin(t * 8 + 1)) * 8 : 0), 1, P.bolt, BOLT_PIVOT, () => drawBolt(c, 0, 0, { t, hat: this.party, face: b.face, mood: P.bolt.mood || b.mood, moving: b.moving, wave: this.fx.disco })); if (P.bolt.mood === 'dizzy') dizzyStars(c, b.x + (P.bolt.dx || 0) + (P.bolt.rot || 0) * 30, b.y - 44 + Math.abs(P.bolt.rot || 0) * 20, 0.5, t); } });
     if (this.kitten) actors.push({ y: this.kitten.y, f: () => drawKitten(c, this.kitten, t) });
+    for (const bd of this.boards) actors.push({ y: bd.y, f: () => this._drawBoard(c, bd) });
     actors.sort((a, b) => a.y - b.y).forEach((a) => a.f());
     for (const b of this.bubbles) {
       c.save(); c.globalAlpha = Math.min(1, b.life * 2) * 0.85;
@@ -308,6 +357,7 @@ export class CarefreeWorld {
     c.fillStyle = vg; c.fillRect(0, 0, W, H);
     if (this.fx.alarm) { c.fillStyle = `rgba(255,30,60,${0.1 + Math.sin(t * 6) * 0.08})`; c.fillRect(0, 0, W, H); }
     if (this.fx.disco) { c.fillStyle = `hsla(${(t * 120) % 360},90%,60%,.10)`; c.fillRect(0, 0, W, H); }
+    if (this.party) { this.confetti.update(dt, W, H, 7); this.confetti.draw(c); }
     if (!this.frozen) this._drawArrows(c);
   }
 
@@ -382,6 +432,103 @@ export class CarefreeWorld {
     }
   }
 
+  _drawBoard(c, bd) {
+    const n = bd.photos.length, fh = 70, gap = 6, top = bd.y - fh - 34;
+    c.save();
+    // stand + panel
+    c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(bd.x, bd.y + 4, bd.w * 0.45, 8, 0, 0, TAU); c.fill();
+    c.fillStyle = '#5c4636'; c.fillRect(bd.x - bd.w / 2 + 14, bd.y - 26, 6, 26); c.fillRect(bd.x + bd.w / 2 - 20, bd.y - 26, 6, 26);
+    c.fillStyle = '#2a1a24'; rr(c, bd.x - bd.w / 2, top - 8, bd.w, fh + 40, 6); c.fill();
+    c.strokeStyle = '#d9b45a'; c.lineWidth = 2.5; c.stroke();
+    // photos, scaled to fit the board
+    const ws = bd.photos.map((ph) => Math.max(26, fh * ph.ratio));
+    const k = Math.min(1, (bd.w - 16 - gap * (n - 1)) / ws.reduce((a, b) => a + b, 0));
+    const h = fh * k, total = ws.reduce((a, b) => a + b * k, 0) + gap * (n - 1);
+    let x = bd.x - total / 2;
+    bd.photos.forEach((ph, i) => {
+      const w = ws[i] * k, y = top + (fh - h) / 2;
+      c.fillStyle = '#f3ead8'; c.fillRect(x - 2, y - 2, w + 4, h + 4);
+      if (ph.img) { const iw = ph.img.naturalWidth, ih = ph.img.naturalHeight, kk = Math.max(w / iw, h / ih); c.drawImage(ph.img, (iw - w / kk) / 2, (ih - h / kk) / 2, w / kk, h / kk, x, y, w, h); }
+      x += w + gap;
+    });
+    // plaque
+    c.fillStyle = '#d9b45a'; rr(c, bd.x - bd.w / 2 + 10, top + fh + 6, bd.w - 20, 20, 3); c.fill();
+    c.fillStyle = '#2a1a10'; c.font = '700 11px Rajdhani, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(`${String(bd.memory + 1).padStart(2, '0')} · ${bd.title}`.slice(0, 34), bd.x, top + fh + 16);
+    c.restore();
+  }
+
+  _drawScenery(c, t) {
+    if (this.party) {   // a birthday cake with flickering candles + a banner
+      const { x, y } = CAKE;
+      c.save();
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x, y + 22, 44, 9, 0, 0, TAU); c.fill();
+      c.fillStyle = '#d9dce8'; c.beginPath(); c.ellipse(x, y + 18, 40, 8, 0, 0, TAU); c.fill();
+      c.fillStyle = '#c2357a'; rr(c, x - 34, y - 4, 68, 22, 5); c.fill();
+      c.fillStyle = '#ff6fb5'; rr(c, x - 24, y - 22, 48, 18, 5); c.fill();
+      c.fillStyle = '#fff3f8'; c.fillRect(x - 24, y - 22, 48, 4); c.fillStyle = '#ffd6ea'; c.fillRect(x - 34, y - 4, 68, 4);
+      for (let i = 0; i < 5; i++) {
+        const cx = x - 16 + i * 8;
+        c.fillStyle = ['#36e2ff', '#ffd24a', '#46f0a0', '#c084ff', '#ff9a2e'][i]; c.fillRect(cx - 1.5, y - 32, 3, 10);
+        c.fillStyle = '#ffd24a'; c.beginPath(); c.ellipse(cx, y - 35, 2, 3.5 + Math.sin(t * 18 + i) * 0.6, 0, 0, TAU); c.fill();
+      }
+      c.fillStyle = 'rgba(255,111,181,.9)'; c.font = '800 11px Orbitron, sans-serif'; c.textAlign = 'center'; c.fillText('HAPPY BIRTHDAY!', x, y - 48);
+      c.restore();
+    }
+    // cinema screen on the back wall, cycling through our photos
+    const cn = L.ROOMS.find((r) => r.id === 'cinema');
+    const sx = cn.x + 70, sy = cn.y - 34, sw = cn.w - 140, sh = 150;
+    c.save();
+    c.fillStyle = '#05040a'; rr(c, sx - 6, sy - 6, sw + 12, sh + 12, 6); c.fill();
+    if (this.screenImgs.length) {
+      const i = Math.floor(t / 4) % this.screenImgs.length, img = this.screenImgs[i];
+      const fade = Math.min(1, (t % 4) * 2, (4 - (t % 4)) * 2);
+      const iw = img.naturalWidth, ih = img.naturalHeight, kk = Math.max(sw / iw, sh / ih);
+      c.globalAlpha = 0.35 + fade * 0.6;
+      c.drawImage(img, (iw - sw / kk) / 2, (ih - sh / kk) / 2, sw / kk, sh / kk, sx, sy, sw, sh);
+      c.globalAlpha = 1;
+    }
+    c.fillStyle = 'rgba(180,140,255,.08)'; for (let y = sy; y < sy + sh; y += 3) c.fillRect(sx, y, sw, 1);
+    c.strokeStyle = 'rgba(180,140,255,.7)'; c.lineWidth = 2; c.strokeRect(sx, sy, sw, sh);
+    c.restore();
+    // fountain ripples
+    const fo = L.PROPS.find((q) => q.k === 'fountain');
+    for (let k = 0; k < 3; k++) { const r = ((t * 14 + k * 12) % 34) + 8; c.strokeStyle = `rgba(200,240,255,${0.5 * (1 - r / 42)})`; c.lineWidth = 1.5; c.beginPath(); c.arc(fo.x, fo.y, r, 0, TAU); c.stroke(); }
+    c.fillStyle = 'rgba(200,240,255,.8)'; for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + t * 2; c.fillRect(fo.x + Math.cos(a) * 6, fo.y - 10 - Math.abs(Math.sin(t * 4 + k)) * 10, 2, 2); }
+    // flowers she planted
+    for (let i = 0; i < Math.min(this.flowers, this.flowerSpots.length); i++) {
+      const f = this.flowerSpots[i], sway = Math.sin(t * 2 + i) * 1.5;
+      c.strokeStyle = '#2e9a62'; c.lineWidth = 2; c.beginPath(); c.moveTo(f.x, f.y); c.lineTo(f.x + sway, f.y - 12 * f.s); c.stroke();
+      c.fillStyle = f.c; for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; c.beginPath(); c.arc(f.x + sway + Math.cos(a) * 3.5 * f.s, f.y - 12 * f.s + Math.sin(a) * 3.5 * f.s, 2.6 * f.s, 0, TAU); c.fill(); }
+      c.fillStyle = '#ffd24a'; c.beginPath(); c.arc(f.x + sway, f.y - 12 * f.s, 2 * f.s, 0, TAU); c.fill();
+    }
+    // Rio & Riri
+    const hb = L.PROPS.find((q) => q.k === 'habitat');
+    const wx = hb.x + 120, wy = hb.y + 50, eating = this.hamFeed > 0;
+    c.save(); c.translate(wx, wy);
+    c.strokeStyle = '#b9c0d8'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 28, 0, TAU); c.stroke();
+    c.lineWidth = 1.2; for (let k = 0; k < 8; k++) { const a = k / 8 * TAU + (eating ? 0 : t * 4); c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * 28, Math.sin(a) * 28); c.stroke(); }
+    c.restore();
+    const ham = (x, y, col, name, bob) => {
+      c.save(); c.translate(x, y - bob);
+      c.fillStyle = col; c.beginPath(); c.ellipse(0, 0, 11, 8, 0, 0, TAU); c.fill();
+      c.fillStyle = '#fff3e0'; c.beginPath(); c.ellipse(3, 2, 6, 4.5, 0, 0, TAU); c.fill();
+      c.fillStyle = col; c.beginPath(); c.arc(-5, -7, 3, 0, TAU); c.arc(4, -7, 3, 0, TAU); c.fill();
+      c.fillStyle = '#ffb3c8'; c.beginPath(); c.arc(-5, -7, 1.5, 0, TAU); c.arc(4, -7, 1.5, 0, TAU); c.fill();
+      c.fillStyle = '#1a1010'; c.fillRect(5, -3, 2, 2); c.fillRect(-1, -3, 2, 2);
+      c.fillStyle = '#ff8fab'; c.fillRect(8, 0, 2, 1.6);
+      c.restore();
+      c.fillStyle = 'rgba(255,240,210,.85)'; c.font = '700 9px Rajdhani, sans-serif'; c.textAlign = 'center'; c.fillText(name, x, y - 18 - bob);
+    };
+    if (eating) {
+      ham(hb.x + 38, hb.y + hb.h - 30, '#a0703c', 'Rio', Math.abs(Math.sin(t * 10)) * 2);
+      ham(hb.x + 64, hb.y + hb.h - 28, '#e0a85a', 'Riri', Math.abs(Math.sin(t * 10 + 1)) * 2);
+    } else {
+      ham(wx, wy + 16, '#a0703c', 'Rio', Math.abs(Math.sin(t * 14)) * 3);                              // running in the wheel
+      ham(hb.x + 180 + Math.sin(t * 0.7) * 30, hb.y + 80, '#e0a85a', 'Riri', Math.abs(Math.sin(t * 3)) * 1.5); // pottering around
+    }
+  }
+
   _drawReactor(c, t) {
     const r = L.ROOMS.find((q) => q.id === 'reactor');
     const x = r.x + 260, y = r.y + 210, a = this.fx.alarm;
@@ -415,6 +562,7 @@ export class CarefreeWorld {
     if (!dark) for (const r of L.ROOMS) hole(r.x + r.w / 2, r.y + r.h / 2, Math.max(r.w, r.h) * 0.6, 0.75);
     for (const e of this.exhibits) if (e.photos.length) hole(e.x, e.y - 20, 110, 0.85);
     for (const g of L.GAMES) hole(g.x + 30, g.y + 40, 90, 0.7);
+    for (const bd of this.boards) hole(bd.x, bd.y - 50, 130, 0.85);
     c.drawImage(this.lm, 0, 0, this.W, this.H);
   }
 

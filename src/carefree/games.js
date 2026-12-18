@@ -126,7 +126,7 @@ function riddlePuzzle(root) {
 // ================================================================ arcade games
 /** ctx: { cfg, photos: [src], best } → resolves { score } (or null when closed early) */
 export function playGame(root, id, ctx) {
-  const make = { catcher: starCatcher, match: photoMatch, whack: whackGlitch, simon: boltSays }[id];
+  const make = { catcher: starCatcher, match: photoMatch, whack: whackGlitch, simon: boltSays, quiz: memoryQuiz }[id];
   return make(root, ctx);
 }
 
@@ -298,4 +298,36 @@ function boltSays(root, ctx) {
     round();
   });
   return loop(p, run, ctx, 'Bolt Says', 'simon', 'rounds');
+}
+
+// ---- Memory Quiz: which memory is this photo from?
+function memoryQuiz(root, ctx) {
+  const p = panel(root, { title: 'Memory Quiz', kicker: 'PIXEL ARCADE', cls: 'cf-game' });
+  const mems = ctx.cfg.memories.map((m, i) => ({ ...m, i })).filter((m) => m.photos.length);
+  const ROUNDS = Math.min(6, mems.length);
+  const run = () => new Promise((resolve) => {
+    const order = shuffle(mems.slice()).slice(0, ROUNDS);
+    let r = 0, score = 0;
+    const next = () => {
+      if (!p.node.isConnected) return;
+      if (r >= ROUNDS) return resolve(score);
+      const m = order[r], opts = shuffle([m, ...shuffle(mems.filter((x) => x.i !== m.i)).slice(0, 3)]);
+      p.body.innerHTML = `<div class="qz-photo"><img src="${esc(pick(m.photos))}" alt=""></div>
+        <p class="cf-q small">Which memory is this? (${r + 1}/${ROUNDS})</p><div class="rd-opts"></div><p class="cf-msg">Score: ${score}</p>`;
+      const box = p.body.querySelector('.rd-opts');
+      let answered = false;
+      opts.forEach((o) => {
+        const b = el(`<button class="menu-btn rd-opt">${esc(o.title)}</button>`);
+        b.addEventListener('click', async () => {
+          if (answered) return; answered = true;
+          if (o.i === m.i) { score += 100; b.classList.add('ok'); audio.sfx('good'); scoreLine(p, `✓ Yes! Score: ${score}`); }
+          else { b.classList.add('no'); audio.sfx('bad'); [...box.children].find((x) => x.textContent === m.title)?.classList.add('ok'); scoreLine(p, `It was "${m.title}". Score: ${score}`); }
+          await wait(1100); r++; next();
+        });
+        box.appendChild(b);
+      });
+    };
+    next();
+  });
+  return loop(p, run, ctx, 'Memory Quiz', 'quiz');
 }

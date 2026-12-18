@@ -6,6 +6,8 @@ import { buildMapLayer } from './mapRenderer.js';
 import { drawLuna, lunaThruster, drawBolt, drawDrone, rr, heart } from '../entities/sprites.js';
 import { audio } from '../core/audio.js';
 import { drawBubble } from './bubble.js';
+import { Reactor, REACTIONS, posed, dizzyStars, LUNA_PIVOT, BOLT_PIVOT } from '../entities/reactions.js';
+import { Fireworks, Confetti } from '../entities/party.js';
 
 const TAU = Math.PI * 2;
 const PLAYER_R = 15;
@@ -51,6 +53,10 @@ export class World {
     this.near = null;
     this.diff = null;
     this.lockedNag = 0;
+    this._initReactor();
+    this.party = false;            // her birthday: hats, fireworks, confetti
+    this.fw = new Fireworks();
+    this.confetti = new Confetti();
     this.stars = Array.from({ length: 280 }, () => ({ x: Math.random() * 4000, y: Math.random() * 4000, z: 0.08 + Math.random() * 0.4, s: Math.random() * 1.7 + 0.3, tw: Math.random() * 6, c: Math.random() < 0.12 ? '#ffd6e8' : Math.random() < 0.2 ? '#bfe6ff' : '#fff' }));
     this.lm = document.createElement('canvas');
     this.lctx = this.lm.getContext('2d');
@@ -138,6 +144,31 @@ export class World {
   /** scripted walk through waypoints; hooks.onBoltArrived fires at the end */
   boltGoTo(...pts) { this.bolt.path = pts.map((p) => ({ x: p.x, y: p.y })); }
 
+
+  // ------------------------------------------------------------------ click reactions (kisses, faints…)
+  _initReactor() {
+    this.reactor = new Reactor({
+      say: (who, text) => { const d = Math.min(3.4, 1.5 + text.length * 0.05); if (who === 'luna') this.lunaSay(text, 'happy', d); else this.boltSay(text, 'happy', d); },
+      fx: (kind, who) => {
+        const p = this.player, b = this.bolt;
+        const at = who === 'luna' ? { x: p.x, y: p.y - 26 } : who === 'bolt' ? { x: b.x, y: b.y - 40 } : { x: (p.x + b.x) / 2, y: (p.y + b.y) / 2 - 40 };
+        if (kind === 'hearts' || kind === 'bigheart') { this.burst(at.x, at.y, '255,111,181', kind === 'bigheart' ? 26 : 12, 80, true); audio.sfx('found'); }
+        else if (kind === 'puff') { this.burst(at.x, at.y, '235,240,255', 22, 140); audio.sfx('whoosh'); }
+        else if (kind === 'sparks' || kind === 'stars') this.burst(at.x, at.y, '255,210,74', 14, 110);
+        else if (kind === 'notes' || kind === 'zzz') this.burst(at.x, at.y, kind === 'notes' ? '255,210,80' : '190,230,255', 6, 40);
+      },
+    });
+  }
+  /** who: 'luna' | 'bolt' (or a reaction name) */
+  react(who) { return REACTIONS[who] ? (this.reactor.start(who), who) : this.reactor.click(who); }
+  /** which robot is under a screen point (for clicks) */
+  robotAtScreen(sx, sy) {
+    const S = this.scale, x = this.cam.x + sx / S, y = this.cam.y + sy / S;
+    if (Math.hypot(x - this.player.x, y - (this.player.y - 6)) < 26) return 'luna';
+    if (Math.hypot(x - this.bolt.x, y - (this.bolt.y - 18)) < 30) return 'bolt';
+    return null;
+  }
+
   // ------------------------------------------------------------------ update
   update(dt, input) {
     this.t += dt;
@@ -186,6 +217,7 @@ export class World {
     const room = roomAt(p.x, p.y);
     if (room && room !== this.currentRoom) { this.currentRoom = room; this.hooks.onRoom?.(room); }
 
+    this.reactor.update(dt);
     this._updateBolt(dt);
     this._updateDoors(dt);
     if (!this.frozen) this._updateDrones(dt);
@@ -453,6 +485,7 @@ export class World {
       c.fillStyle = s.c; c.fillRect(x, y, s.s, s.s);
     }
     c.globalAlpha = 1;
+    if (this.party) { this.fw.update(dt, { x: 0, y: 0, w: W, h: H * 0.75 }, 0.6); this.fw.draw(c); }
 
     // ---- world
     c.save();
@@ -466,8 +499,9 @@ export class World {
     const actors = [];
     const blink = p.invuln > 0 && Math.floor(t * 12) % 2 === 0;
     const cel = p.celebrateT > 0;
-    actors.push({ y: p.y, f: () => { c.globalAlpha = blink ? 0.35 : 1; drawLuna(c, p.x, p.y - (cel ? Math.abs(Math.sin(t * 9)) * 10 : 0), { t, face: p.face, mood: p.mood, color: this.hooks.accent?.(), tilt: cel ? Math.sin(t * 10) * 0.8 : 0 }); c.globalAlpha = 1; } });
-    actors.push({ y: this.bolt.y + 4, f: () => drawBolt(c, this.bolt.x, this.bolt.y, { t, face: this.bolt.face, mood: this.bolt.mood, moving: this.bolt.moving, point: this.bolt.moving ? null : this.bolt.point }) });
+    const b = this.bolt, P = this.reactor.pose(Math.abs(b.x - p.x), Math.sign(b.x - p.x) || 1);
+    actors.push({ y: p.y, f: () => { c.globalAlpha = blink ? 0.35 : 1; posed(c, p.x, p.y - (cel ? Math.abs(Math.sin(t * 9)) * 10 : 0), 1, P.luna, LUNA_PIVOT, () => drawLuna(c, 0, 0, { t, hat: this.party, face: p.face, mood: P.luna.mood || p.mood, color: this.hooks.accent?.(), tilt: P.luna.tilt ?? (cel ? Math.sin(t * 10) * 0.8 : 0) })); c.globalAlpha = 1; if (P.luna.mood === 'dizzy') dizzyStars(c, p.x + (P.luna.dx || 0), p.y - 26, 0.5, t); } });
+    actors.push({ y: b.y + 4, f: () => { posed(c, b.x, b.y, 1, P.bolt, BOLT_PIVOT, () => drawBolt(c, 0, 0, { t, hat: this.party, face: b.face, mood: P.bolt.mood || b.mood, moving: b.moving, point: b.moving || this.reactor.active ? null : b.point })); if (P.bolt.mood === 'dizzy') dizzyStars(c, b.x + (P.bolt.dx || 0) + (P.bolt.rot || 0) * 30, b.y - 44 + Math.abs(P.bolt.rot || 0) * 20, 0.5, t); } });
     for (const s of this.drones) actors.push({ y: s.y + 10, f: () => drawDrone(c, s.x, s.y, { t, dir: s.dir, mode: s.mode === 'chase' ? 'chase' : s.alert > 0.05 ? 'alert' : 'patrol', spin: s.spin }) });
     actors.sort((a, b) => a.y - b.y).forEach((a) => a.f());
     for (const q of this.parts) if (q.heart) { c.globalAlpha = 1 - q.life / q.max; heart(c, q.x, q.y, q.size * 2, `rgb(${q.rgb})`); c.globalAlpha = 1; }
@@ -495,6 +529,7 @@ export class World {
       c.fillStyle = g; c.fillRect(0, 0, W, H);
     }
     if (this.flash > 0) { c.fillStyle = `rgba(255,30,60,${this.flash * 0.5})`; c.fillRect(0, 0, W, H); }
+    if (this.party) { this.confetti.update(dt, W, H, 7); this.confetti.draw(c); }
     if (!this.frozen) this._drawArrows(c);
   }
 

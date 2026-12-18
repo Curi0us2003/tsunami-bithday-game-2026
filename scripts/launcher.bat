@@ -1,10 +1,10 @@
 @echo off
 setlocal
 title Echoes of Us
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 rem ============================================================================
-rem  ECHOES OF US - double-click to play.
+rem  ECHOES OF US - run by "Echoes of Us.exe" (in the folder above). Can also be run directly.
 rem  The first time, it installs what the game needs (Node.js + the game's parts).
 rem  After that it skips straight to the game.
 rem ============================================================================
@@ -28,7 +28,7 @@ where node >nul 2>nul
 if errorlevel 1 (
   echo.
   echo  Node.js was installed, but this window cannot see it yet.
-  echo  Please CLOSE this window and double-click "Echoes of Us.bat" again.
+  echo  Please CLOSE this window and double-click "Echoes of Us" again.
   echo.
   pause
   exit /b 1
@@ -63,7 +63,7 @@ exit /b 0
 echo  This computer cannot install Node.js automatically.
 echo  Your browser will open the Node.js website now:
 echo    1. Download the "LTS" version and install it (just click Next).
-echo    2. Then double-click "Echoes of Us.bat" again.
+echo    2. Then double-click "Echoes of Us" again.
 echo.
 start "" "https://nodejs.org/en/download"
 pause
@@ -72,7 +72,7 @@ exit /b 1
 :fail
 echo.
 echo  Something went wrong while setting up the game (see the messages above).
-echo  Check your internet connection and double-click "Echoes of Us.bat" again.
+echo  Check your internet connection and double-click "Echoes of Us" again.
 echo.
 pause
 exit /b 1

@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Echoes of Us</title>
+  <defs>
+    <radialGradient id="sky" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="#3a1d5c"/>
+      <stop offset="0.55" stop-color="#140c2e"/>
+      <stop offset="1" stop-color="#05060f"/>
+    </radialGradient>
+    <linearGradient id="luna" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#c9d2ea"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e3e7f2"/>
+      <stop offset="1" stop-color="#9aa3bd"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ff6fb5" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ff6fb5" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- background: a rounded tile of deep space -->
+  <rect width="512" height="512" rx="112" fill="url(#sky)"/>
+  <g fill="#fff">
+    <circle cx="88" cy="96" r="5" opacity=".9"/><circle cx="420" cy="82" r="4" opacity=".8"/>
+    <circle cx="452" cy="210" r="3" opacity=".7"/><circle cx="62" cy="250" r="3" opacity=".6"/>
+    <circle cx="140" cy="60" r="2.5" opacity=".6"/><circle cx="360" cy="44" r="3" opacity=".7"/>
+  </g>
+  <!-- a little four-point star -->
+  <path d="M432 96 l8 22 22 8 -22 8 -8 22 -8 -22 -22 -8 22 -8z" fill="#ffd24a"/>
+
+  <!-- the heart between them, glowing -->
+  <circle cx="256" cy="150" r="96" fill="url(#glow)"/>
+  <path d="M256 196 C214 166 196 144 196 122 C196 104 210 92 226 92 C240 92 250 100 256 112 C262 100 272 92 286 92 C302 92 316 104 316 122 C316 144 298 166 256 196 Z" fill="#ff6fb5"/>
+  <path d="M220 110 C214 114 212 120 213 126" stroke="#ffd6ea" stroke-width="7" stroke-linecap="round" fill="none"/>
+
+  <!-- Luna: round white head, pink antennae, cyan eyes -->
+  <g>
+    <line x1="132" y1="246" x2="110" y2="196" stroke="#d9dff0" stroke-width="10" stroke-linecap="round"/>
+    <line x1="196" y1="242" x2="212" y2="192" stroke="#d9dff0" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="108" cy="190" r="17" fill="#ff6fb5"/>
+    <circle cx="214" cy="186" r="17" fill="#ff6fb5"/>
+    <ellipse cx="96" cy="336" rx="22" ry="44" fill="#ff6fb5"/>
+    <circle cx="166" cy="330" r="96" fill="url(#luna)"/>
+    <rect x="98" y="294" width="136" height="64" rx="32" fill="#1b2350"/>
+    <rect x="124" y="306" width="28" height="38" rx="12" fill="#6ff3ff"/>
+    <rect x="180" y="306" width="28" height="38" rx="12" fill="#6ff3ff"/>
+    <path d="M136 386 Q166 410 196 386" stroke="#ff6fb5" stroke-width="10" stroke-linecap="round" fill="none"/>
+  </g>
+
+  <!-- Bolt: square screen head, green pixel smile, gold antenna -->
+  <g>
+    <line x1="352" y1="236" x2="362" y2="176" stroke="#9aa3bd" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="363" cy="170" r="15" fill="#ffd24a"/>
+    <rect x="272" y="232" width="164" height="150" rx="34" fill="url(#bolt)"/>
+    <rect x="294" y="254" width="120" height="104" rx="18" fill="#0b1a14"/>
+    <rect x="318" y="282" width="18" height="24" rx="3" fill="#39ff88"/>
+    <rect x="372" y="282" width="18" height="24" rx="3" fill="#39ff88"/>
+    <path d="M320 326 h12 v10 h44 v-10 h12 v20 h-68 z" fill="#39ff88"/>
+    <rect x="318" y="382" width="72" height="22" rx="8" fill="#e0a640"/>
+  </g>
+
+  <!-- floor glow -->
+  <ellipse cx="256" cy="456" rx="190" ry="22" fill="#ff6fb5" opacity=".18"/>
+</svg>

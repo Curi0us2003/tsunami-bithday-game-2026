@@ -11,10 +11,11 @@ The characters, ship, art and music are all original: drawn and synthesized in c
 
 ## Quick start (no coding needed, Windows)
 
-Double-click **`Echoes of Us.bat`**. That's it.
+Double-click **`Echoes of Us`** (`Echoes of Us.exe`, the one with the logo). That's it.
 
 - **First time:** it installs what's missing (Node.js and the game's parts), builds the game and opens it. It needs internet and takes a few minutes.
 - **After that:** it skips setup and opens the game in a browser tab within seconds. Keep the small black window open while playing.
+- **Why an `.exe`:** it's a tiny launcher that gives the game its icon (a `.bat` file can't have one). It runs `scripts\launcher.bat`, which does the actual setup. To rebuild it, run `scripts\launcher\build.cmd`, which uses the C# compiler built into Windows.
 
 See `HOW TO PLAY.txt` for the plain-language version.
 
@@ -134,25 +135,40 @@ On phones there is a virtual joystick (drag on the left side) and **USE / MAP / 
 
 ---
 
+## Her birthday (every year)
+
+The game knows the date from `birthdayDate` in the config ("27th December") and uses the device's own clock.
+
+- **On the eve:** a countdown appears during the last hour before midnight ("Tsunami's birthday begins in 59:59"). For the last 10 seconds it shows big numbers in the middle of the screen.
+- **At 12:00 AM:** whatever she's doing pauses and the celebration starts. It has fireworks, the robots dancing in party hats, "Happy Birthday" playing, a cake with candles she taps (or presses Space) to blow out, a wish, a confetti burst, and your `birthdayLine` from you. Then everything carries on where she left off.
+- **If the game wasn't open at midnight,** the celebration plays the first time she opens it that day. It plays once per year.
+- **All day on 27 December:**
+  - a birthday ribbon on screen and the title tagline turns into "🎂 Happy Birthday, Tsunami! 🎂"
+  - fireworks outside the windows of both ships, confetti, and party hats on Luna and Bolt
+  - Bolt gets extra birthday lines
+  - a cake in the Carefree Ship's Grand Atrium replays the candles
+- **To try it any day:** add `?bday=1` to the address (it's her birthday now) or `?bday=soon` (midnight in 15 seconds). For example, use `http://localhost:8000/?bday=soon`.
+
 ## The Carefree Ship
 
 A second, bigger ship on the main menu (**The Carefree Ship 🔒**) with no missions and no failing. It's for wandering around together.
 
-**Getting in (every visit):**
-1. **The date question.** It is set in `carefree` in `birthday.config.js` (question, hint, answer as `DD/MM/YYYY`). She types day, month and year into three boxes. The **Hint** button shows the hint, and it also appears by itself after two wrong tries.
-2. **A 4×4 photo puzzle.** It is made from a random photo in `ours` (`gallery.config.js`). She taps two pieces to swap them, and can use **Peek** or **Reshuffle**.
+**Getting in (every visit):** there is one lock, a **4×4 photo puzzle** made from a random photo in `ours` (`gallery.config.js`). She taps two pieces to swap them, and can use **Peek** or **Reshuffle**. Inside, every door is open.
+
+The date question is still in `carefree` in `birthday.config.js` (question, hint, answer as `DD/MM/YYYY`) but is switched off. Set `askDate: true` to ask it before the puzzle.
 
 **On board:**
-- **11 rooms.** About 35% wider and 40% taller than the story ship.
-- **Four arcade games, one in each corner:**
+- **14 rooms.** About 30% wider and almost twice as tall as the story ship (about 2.5× the area). The new bottom row has the **Hamster Habitat** (Rio & Riri), the **Hall of Fame** and the **Holo Cinema**.
+- **Five arcade games, with one in each corner:**
   - Star Catcher (Pixel Arcade)
   - Photo Match with her photos (Starlight Lounge)
   - Whack-a-Glitch (Bubble Bay)
   - Bolt Says (Music Deck)
+  - Memory Quiz, which asks which memory a photo is from (Pixel Arcade)
 
   High scores are saved.
-- **Door puzzles.** Doors marked **?** open with a small puzzle: lights-out, symbol dials, wire colours or one of Bolt's riddles. Each corner room has two such doors, and solved doors stay open.
-- **Hall of Fame photo walls.** They hang in the corridors and the atrium, each with 1–3 random photos (memories, her gallery and your favourites), reshuffled every visit. Bolt comments on them as she walks past. Pressing **E** opens them full screen with his explanation underneath.
+- **The Hall of Fame room.** It has one framed board per memory with **every one of its photos**, 13 boards in all. Pressing **E** opens the memory full screen, with Bolt explaining it and the memory's message.
+- **Photo walls in the corridors and the atrium.** Each has 1–3 random photos (memories, her gallery and your favourites), reshuffled every visit. Bolt comments on them as she walks past.
 - **Random feel-good events, about once a minute:**
   - a reactor "meltdown": give the reactor a pat, or it makes popcorn
   - a gravity glitch
@@ -161,7 +177,28 @@ A second, bigger ship on the main menu (**The Carefree Ship 🔒**) with no miss
   - a bubble leak
   - a power nap with Bolt's flashlight
   - a stowaway space kitten
-- **Little things to do:** water the plants, look at the stars, nap, get a snack, read a book, play the piano, start the jukebox. **M** or the atrium directory shows the map.
+- **Things to do (about 30):**
+  - feed and pet Rio & Riri
+  - watch "our movie", a slideshow of every photo, in the Holo Cinema, and grab popcorn
+  - take a photo-booth polaroid of Luna & Bolt, which she can save
+  - toss a coin in the wishing fountain
+  - play hide & seek with Bolt, with warmer and colder hints
+  - find constellations through the telescope
+  - cook a (silly) dish, or open a fortune cookie
+  - have a pillow fight
+  - write pages in a shared diary, which are saved
+  - blow bubbles
+  - plant seeds; the flowers stay and the garden grows over visits
+  - dance on the light floor
+  - sit together on the sofa
+  - win plushies from the claw machine, which builds a collection
+  - water the plants, nap, get snacks, read books, play the piano, start the jukebox
+
+  **M** or the atrium directory shows the map.
+- **Click Luna or Bolt** on the title page or on either ship, or say hi to Bolt, for a reaction. There are 14 of them, including:
+  - kisses (he faints from happiness)
+  - a swoon where he catches her
+  - hugs, dances, sneezes, flips, boops, high fives, naps and a heart
 - **Luna and Bolt chat.** There are 36 little conversations, some with winks at well-known cartoons and anime. They play on both ships, and also when she says hi to Bolt.
 
 ## Deploying
@@ -177,9 +214,10 @@ Anyone with the link can see the photos, so don't publish anything you want to k
 ## Tests
 
 ```bash
-npm test                              # 114 unit tests: puzzle generators + solvers, maps, scoring, config, Carefree Ship
+npm test                              # 123 unit tests: puzzle generators + solvers, maps, scoring, config, Carefree Ship, birthday clock
 npm run build && npm run test:e2e     # full browser playthrough (installed Edge; --channel chrome for Chrome)
-node tests/e2e/carefree.mjs           # the Carefree Ship: gate, doors, games, events, phone (test-results/carefree/)
+node tests/e2e/carefree.mjs           # the Carefree Ship + click reactions: gate, doors, games, Hall of Fame, activities, events, phone
+node tests/e2e/birthday.mjs           # birthday mode: countdown, midnight celebration, candles, party mode on both ships
 ```
 
 The end-to-end run plays the production build from the title screen to the final scene on desktop, plus a phone pass. It covers 61 checks and saves screenshots to `test-results/e2e/`. `/lab.html?puzzle=<id>&diff=hard` (dev server) opens a single mission in isolation.
@@ -189,11 +227,12 @@ The end-to-end run plays the production build from the title screen to the final
 ```
 public/birthday.config.js     ← your content: names, memories, letter
 public/gallery.config.js      ← photo captions (Through My Eyes gallery, finale favourites)
+public/icon.svg               ← the game's logo (tab icon, home-screen icon); `node scripts/make-icons.mjs` re-renders the PNG/ICO versions
 public/memories/, public/audio/
 src/
   main.js, game.js            game flow: missions, rewards, ending, saving
   levels.js, achievements.js, banter.js (Luna + Bolt conversations)
-  carefree/  the Carefree Ship: layout, world, gate, door puzzles, arcade games, events
+  carefree/  the Carefree Ship: layout, world, photo lock, arcade games, activities, events
   core/      audio, input, save, difficulty, rng, config
   world/     ship map, collision, map renderer, World (movement, companion, drones, lighting)
   entities/  sprites.js (Luna, Bolt, drones)

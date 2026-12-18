@@ -45,12 +45,33 @@ function lunaEyes(c, fx, t, mood, col, blinkSeed = 0) {
       c.beginPath(); c.arc(L, y, 2.8, 0, TAU); c.arc(Rx, y, 2.8, 0, TAU); c.fill(); break;
     case 'sleep':
       c.fillRect(L - 2.5, y, 5, 1.4); c.fillRect(Rx - 2.5, y, 5, 1.4); break;
+    case 'dizzy': // spiral eyes (after a kiss, or a faint)
+      for (const ex of [L, Rx]) { c.beginPath(); for (let a = 0; a < 9; a += 0.4) c.lineTo(ex + Math.cos(a + t * 8) * a * 0.3, y + Math.sin(a + t * 8) * a * 0.3); c.stroke(); }
+      break;
+    case 'blush':
+      c.beginPath(); c.arc(L, y + 1.5, 2.6, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
+      c.beginPath(); c.arc(Rx, y + 1.5, 2.6, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
+      c.fillStyle = 'rgba(255,90,150,.55)'; c.beginPath(); c.ellipse(L - 2, y + 4.5, 2.4, 1.3, 0, 0, TAU); c.ellipse(Rx + 2, y + 4.5, 2.4, 1.3, 0, 0, TAU); c.fill(); break;
     case 'think':
       rr(c, L - 2.5, y - 2, 5, 3, 1.4); c.fill(); rr(c, Rx - 2.5, y - 3.5, 5, 5, 2); c.fill(); break;
     default:
       if (blink) { c.fillRect(L - 2.5, y, 5, 1.4); c.fillRect(Rx - 2.5, y, 5, 1.4); }
       else { rr(c, L - 2.5, y - 3, 5, 6, 2); c.fill(); rr(c, Rx - 2.5, y - 3, 5, 6, 2); c.fill(); }
   }
+}
+
+/** a striped party hat with a pom-pom, base centred at (x, y), tilted by `rot` */
+export function partyHat(c, x, y, size, rot = 0, colors = ['#ff6fb5', '#ffd24a']) {
+  c.save(); c.translate(x, y); c.rotate(rot);
+  c.beginPath(); c.moveTo(-size * 0.5, 0); c.lineTo(0, -size * 1.25); c.lineTo(size * 0.5, 0); c.closePath();
+  c.fillStyle = colors[0]; c.fill();
+  c.save(); c.clip();
+  c.fillStyle = colors[1];
+  for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(-size, -k * size * 0.34 - size * 0.06); c.lineTo(size, -k * size * 0.34 - size * 0.32); c.lineTo(size, -k * size * 0.34 - size * 0.18); c.lineTo(-size, -k * size * 0.34 + size * 0.08); c.fill(); }
+  c.restore();
+  c.strokeStyle = '#141428'; c.lineWidth = Math.max(1, size * 0.08); c.beginPath(); c.moveTo(-size * 0.5, 0); c.lineTo(0, -size * 1.25); c.lineTo(size * 0.5, 0); c.stroke();
+  c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0, -size * 1.25, size * 0.2, 0, TAU); c.fill();
+  c.restore();
 }
 
 /**
@@ -101,6 +122,7 @@ export function drawLuna(c, x, y, o = {}) {
   }
   c.fillStyle = 'rgba(255,255,255,.75)';
   c.beginPath(); c.ellipse(-7, -11, 3.5, 2, -0.6, 0, TAU); c.fill();
+  if (o.hat) partyHat(c, 3, -14.5, 13, 0.25);
   c.restore();
 }
 
@@ -126,6 +148,9 @@ function boltFace(c, t, mood) {
     case 'surprised': px(-8, -28, 4, 4); px(4, -28, 4, 4); px(-2, -22, 4, 4); break;
     case 'think': px(-7, -26, 3, 2); px(4, -28, 3, 4); px(-3, -21, 6, 1.6); px(9, -30, 1.5, 1.5); break;
     case 'worried': px(-7, -27, 3, 3); px(4, -27, 3, 3); px(-4, -21, 2, 1.6); px(-2, -20, 2, 1.6); px(0, -21, 2, 1.6); px(2, -20, 2, 1.6); break;
+    case 'sleep': px(-8, -26, 4, 1.2); px(4, -26, 4, 1.2); px(-2, -21, 4, 1.2); break;
+    case 'dizzy': px(-8, -29); px(-5, -26); px(-8, -26); px(-5, -29); px(-6.5, -27.5); px(4, -29); px(7, -26); px(4, -26); px(7, -29); px(5.5, -27.5); px(-3, -21, 6, 1.6); break;
+    case 'blush': heart(c, -5, -25, 0.55, '#ff6fb5'); heart(c, 5, -25, 0.55, '#ff6fb5'); c.fillStyle = 'rgba(255,90,150,.7)'; px(-10, -21, 3, 1.6); px(7, -21, 3, 1.6); break;
     default:
       if (blink) { px(-7, -26, 3, 1); px(4, -26, 3, 1); }
       else { px(-7, -28, 3, 4); px(4, -28, 3, 4); }
@@ -189,6 +214,7 @@ export function drawBolt(c, x, y, o = {}) {
   c.beginPath(); c.moveTo(9, -36); c.lineTo(12, -46); c.stroke();
   c.fillStyle = Math.sin(t * 5) > 0 ? '#ff4757' : '#ffd93d';
   c.beginPath(); c.arc(12, -47, 2.5, 0, TAU); c.fill();
+  if (o.hat) partyHat(c, -4, -35.5, 14, -0.22, ['#36e2ff', '#ff6fb5']);
   c.restore();
   c.restore();
 }
