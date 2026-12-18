@@ -20,7 +20,9 @@ import {
 import { resultsScreen, memoryReveal, archiveRoom } from './ui/archive.js';
 import { missionIntro } from './ui/missionIntro.js';
 import { Finale } from './ui/finale.js';
-import { playBanter, makeBanterDeck } from './banter.js';
+import { playBanter, makeBanterDeck, BIRTHDAY_BANTER } from './banter.js';
+import { BirthdayClock, celebratedThisYear, markCelebrated } from './core/birthday.js';
+import { birthdayCelebration, BirthdayCountdown } from './ui/celebration.js';
 import { CarefreeMode } from './carefree/mode.js';
 
 const PUZZLES = Object.fromEntries(
@@ -55,15 +57,31 @@ export class Game {
     this.idle = 0;
     this.chat = 25;              // seconds until the robots chat on their own
     this.nextBanter = makeBanterDeck();
+    this.nextBdayBanter = makeBanterDeck(BIRTHDAY_BANTER);
     this.world = new World(canvas, this._worldHooks());
     this.hud = new Hud(ui, this);
+    // her birthday, every year: party mode all day, countdown on the eve, celebration at 12:00 AM
+    this.party = false;
+    this.countdown = new BirthdayCountdown(ui, CFG);
+    this.bday = new BirthdayClock(CFG, {
+      onCountdown: (s) => this.countdown.set(s),
+      onMidnight: () => this.celebrate('midnight'),
+      onParty: (on) => this.setParty(on),
+    });
     this.dialogue = new Dialogue(ui, { player: CFG.playerRobotName, companion: CFG.companionRobotName, accent: CFG.playerAccentColor });
     audio.applySettings(this.settings);
     audio.setMusicFiles(CFG.music);
     this._frame = this._frame.bind(this);
     addEventListener('keydown', (e) => { if (e.key === 'Tab' && this.mode === 'play') { e.preventDefault(); this.openArchive(); } });
     addEventListener('pointerdown', () => audio.unlock(), { once: true });
-    canvas.addEventListener('click', () => { if (this.dialogue.active) this.dialogue.advance(); });
+    canvas.addEventListener('click', (e) => {
+      if (this.dialogue.active) { this.dialogue.advance(); return; }
+      // click Luna or Bolt for a little reaction (kisses, fainting, hugs…)
+      const cf = this.carefree;
+      const w = this.mode === 'play' ? this.world : this.mode === 'carefree' && cf?.mode === 'play' ? cf.world : null;
+      const who = w?.robotAtScreen(e.clientX, e.clientY);
+      if (who) { w.react(who); audio.sfx('pickup', { pitch: who === 'luna' ? 1.3 : 0.9 }); }
+    });
   }
 
   get diff() { return getDiff(this.save?.difficulty); }
@@ -76,6 +94,45 @@ export class Game {
     this.last = performance.now();
     requestAnimationFrame(this._frame);
     this.showTitle();
+    this.bday.start();
+    this.setParty(this.bday.party);
+    // opened on her birthday (after midnight): celebrate once this year
+    if (this.party && !celebratedThisYear(this.bday.year)) setTimeout(() => this.celebrate('today'), 2600);
+  }
+
+  setParty(on) {
+    this.party = on;
+    this.world.party = on;
+    if (this.carefree?.world) this.carefree.world.party = on;
+    if (on && !this.ribbon) {
+      this.ribbon = el(`<div class="bday-ribbon">🎂 HAPPY BIRTHDAY, ${esc(this.cfg.herName.toUpperCase())} 🎂</div>`);
+      this.ui.appendChild(this.ribbon);
+    } else if (!on) { this.ribbon?.remove(); this.ribbon = null; }
+  }
+
+  /** the big birthday celebration, over whatever is happening (which pauses meanwhile) */
+  async celebrate(kind = 'today') {
+    if (this._celebrating) return;
+    this._celebrating = true;
+    if (kind !== 'cake') markCelebrated(this.bday.year);
+    this.countdown.remove();
+    const cf = this.carefree;
+    const wasPlay = this.mode === 'play', cfPlay = this.mode === 'carefree' && cf?.mode === 'play';
+    if (wasPlay) { this.mode = 'overlay'; this.world.frozen = true; }
+    if (cfPlay) { cf.mode = 'overlay'; cf.world.frozen = true; }
+    this.input.clear();
+    this._banter?.(); this._banter = null;
+    try {
+      await birthdayCelebration(this.ui, this.cfg, { kind, day: this.bday.bd.day, month: this.bday.bd.month });
+    } finally {
+      this._celebrating = false;
+      this.input.clear();
+      if (wasPlay && this.mode === 'overlay') { this.mode = 'play'; this.world.frozen = false; }
+      if (cfPlay && cf.world) { cf.mode = 'play'; cf.world.frozen = false; }
+      audio.setTrack(this.mode === 'title' || this.mode === 'carefree-gate' ? 'menu' : this.mode === 'finale' ? 'final' : 'explore');
+      if (wasPlay) this.world.react('heart');
+      if (cfPlay && cf.world) cf.world.react('heart');
+    }
   }
 
   showTitle() {
@@ -475,13 +532,16 @@ export class Game {
   banter() {
     this.chat = 40 + Math.random() * 30;
     this._banter?.();
-    this._banter = playBanter(this.world, this.nextBanter(), this.cfg, () => { this._banter = null; });
+    this._banter = playBanter(this.world, this.party && Math.random() < 0.5 ? this.nextBdayBanter() : this.nextBanter(), this.cfg, () => { this._banter = null; });
   }
 
   petBolt() {
     const st = this.save.stats;
     st.boltPets++;
-    if (!this._banter && st.boltPets % 2 === 0) { this.world.setPlayerMood('happy', 1.5); this.world.burst(this.world.bolt.x, this.world.bolt.y - 40, '255,111,181', 8, 60, true); this.banter(); if (st.boltPets >= 5) this.achieve('bestfriends'); this.persist(); return; }
+    if (st.boltPets >= 5) this.achieve('bestfriends');
+    // mostly a little reaction (kiss, faint, boop…), sometimes a conversation or a sweet line
+    if (st.boltPets % 3 !== 0) { this.world.react(st.boltPets % 2 ? 'bolt' : 'luna'); this.persist(); return; }
+    if (!this._banter && st.boltPets % 2 === 0) { this.world.setPlayerMood('happy', 1.5); this.world.burst(this.world.bolt.x, this.world.bolt.y - 40, '255,111,181', 8, 60, true); this.banter(); this.persist(); return; }
     this.world.boltSay(BOLT_PET[st.boltPets % BOLT_PET.length], st.boltPets % 3 === 0 ? 'love' : 'happy', 3);
     this.world.setPlayerMood('happy', 1.5);
     this.world.burst(this.world.bolt.x, this.world.bolt.y - 40, '255,111,181', 8, 60, true);
@@ -767,7 +827,7 @@ export class Game {
       // Carefree Ship hooks (tests only)
       cf: () => {
         const c = g.carefree, w = c?.world;
-        return c && w ? { mode: c.mode, room: w.currentRoom?.id, near: w.near?.type, nearId: w.near?.item?.id, player: { x: w.player.x, y: w.player.y }, event: c.event?.id || null, doors: [...w.unlocked], exhibits: w.exhibits.map((e) => e.photos.length), kitten: !!w.kitten, best: { ...c.state.best } } : { mode: g.mode };
+        return c && w ? { mode: c.mode, room: w.currentRoom?.id, near: w.near?.type, nearId: w.near?.item?.id, player: { x: w.player.x, y: w.player.y }, event: c.event?.id || null, doors: [...w.unlocked], exhibits: w.exhibits.map((e) => e.photos.length), kitten: !!w.kitten, best: { ...c.state.best }, boards: w.boards.map((b) => b.photos.length), flowers: w.flowers, reacting: w.reactor.active, bolt: { x: w.bolt.x, y: w.bolt.y, sx: (w.bolt.x - w.cam.x) * w.scale, sy: (w.bolt.y - 18 - w.cam.y) * w.scale } } : { mode: g.mode };
       },
       cfTeleport: (x, y) => g.carefree?.world.teleport(x, y),
       cfEvent: (id) => { const c = g.carefree; if (c.event) c.endEvent(true); c.startEvent(id); },

@@ -10,7 +10,7 @@ export const SHIP_FACTS = [
   'This ship was built for exactly two passengers. And one stray space kitten, apparently.',
   'The Stargazer Dome has the best view in the galaxy. Second best, if you\'re in it.',
   'The Library has 4,000 books. 3,999 of them are about you. One is a cookbook.',
-  'The doors with a "?" need a tiny puzzle. Nothing scary. I believe in you.',
+  'Every door on this ship is open. No locks, no puzzles — just us.',
   'I polished every photo frame on this ship. Twice. Okay, five times.',
   'The Music Deck floor lights up. Somebody (me) may have installed it for a dance emergency.',
   'There are four arcade cabinets — one in each corner. Collect all the high scores!',
@@ -97,3 +97,40 @@ export function hangPhotos(exhibits, pool) {
 }
 
 export { shuffle, pick };
+
+// ---- more things to do on the Carefree Ship
+export const CONSTELLATIONS = [
+  ['The Psyduck', 'Seven stars in a confused little cluster. Holding its head. Adorable.'],
+  ['The Two Robots', 'One bright star, one smaller one right next to it. Always next to it.'],
+  ['The Hamster Wheel', 'A perfect ring of stars. Rio would approve.'],
+  ['The Cup of Chai', 'You can even see the steam if you squint.'],
+  ['The Diwali Lamp', 'It flickers. Or maybe that\'s just my eyes going heart-shaped.'],
+  ['The Long Walk', 'A trail of stars that never seems to end. Just like that walk.'],
+  ['The Big Hug', 'Two clusters leaning into each other. Very scientific.'],
+  ['The Stolen Glasses', 'Two round stars, perfectly placed. Looks good on you.'],
+];
+export const WISHES = [
+  'The coin sparkles as it sinks. Bolt says: "Wish granted. Probably. I put in a good word."',
+  'Plink! A tiny rainbow appears over the water.',
+  'The fountain hums a little birthday tune. Suspicious.',
+  'The coin lands heads-up. That means it comes true twice.',
+  'Bolt tosses one too. He won\'t say what he wished for. (It was you.)',
+];
+export const DISH_PARTS = [
+  ['Galaxy', 'Moon-dust', 'Spicy', 'Cheesy', 'Birthday', 'Midnight', 'Zero-gravity', 'Extra-crispy'],
+  ['Maggi', 'momos', 'pancakes', 'pasta', 'biryani', 'pani puri', 'grilled cheese', 'noodles'],
+  ['with a heart-shaped egg', 'with extra cheese', 'with a side of stardust', 'that floated away', 'with way too much chilli', 'shaped like Bolt', 'with sprinkles (why?)', 'with love (secret ingredient)'],
+];
+export const FORTUNES = [
+  'You will laugh so hard today that you snort. Bolt will pretend not to hear.',
+  'A small robot thinks you are the best thing in the universe. He is correct.',
+  'Good things are coming. One of them is cake.',
+  'Your next adventure is closer than you think. Probably a café.',
+  'Someone is thinking about you right now. (Hint: he made this game.)',
+  'Lucky numbers: 8, 9, 27, 12.',
+  'Today you will steal someone\'s glasses. Destiny.',
+  'You are the plot twist that made the story good.',
+];
+export const PLUSHIES = ['a Psyduck plushie', 'a tiny Bolt plushie', 'a Rio hamster plushie', 'a Riri hamster plushie', 'a star-shaped pillow', 'a fluffy space kitten', 'a little Luna keychain', 'a heart balloon'];
+export const PILLOW_LINES = ['Pillow fight! Bolt is losing very badly.', 'FEATHERS EVERYWHERE. Totally worth it.', 'Bolt surrenders! (He was never going to win.)'];
+export const HAMSTER_LINES = ['Rio and Riri are stuffing their cheeks. Chubby little astronauts.', 'Riri says thank you. Rio is too busy eating to say anything.', 'Nom nom nom. Best hamster parents ever.'];

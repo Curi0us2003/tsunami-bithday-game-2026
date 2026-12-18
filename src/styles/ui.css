@@ -2,7 +2,7 @@
 #world { position: fixed; inset: 0; display: block; touch-action: none; }
 #ui { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
 #ui > * { pointer-events: auto; }
-#ui > .hud { pointer-events: none; }
+#ui > .hud, #ui > .cf-hud, #ui > .bday-ribbon, #ui > .bday-count { pointer-events: none; }  /* overlays you can click through */
 kbd {
   display: inline-block; min-width: 20px; padding: 1px 5px; margin: 0 2px;
   font-family: var(--font-mono); font-size: 11px; color: var(--white); text-align: center;

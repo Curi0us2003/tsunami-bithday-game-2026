@@ -1,16 +1,18 @@
 // THE CAREFREE SHIP — a bigger, objective-free ship to wander. Games in the four corners,
-// photo "Hall of Fame" walls in the corridors, little puzzles on some doors.
+// photo "Hall of Fame" walls in the corridors. Every door is open (the only lock is the photo puzzle at the entrance).
 //
-//  [Pixel Arcade]🎮 —🔒— [Greenhouse] —— [Stargazer Dome] —🔒— [Starlight Lounge]🎮
-//        🔒                   |                 |                    🔒
+//  [Pixel Arcade]🎮 ——— [Greenhouse] —— [Stargazer Dome] ——— [Starlight Lounge]🎮
+//        |                    |                 |                    |
 //  [Cozy Quarters] ——— [          Grand Atrium           ] ——— [Snack Galley]
-//        🔒                   |                 |                    🔒
-//  [Bubble Bay]🎮 ——🔒— [Reactor Room] —— [Library Nook] —🔒— [Music Deck]🎮
+//        |                    |                 |                    |
+//  [Bubble Bay]🎮 ——— [Reactor Room] —— [Library Nook] ——— [Music Deck]🎮
+//        |                    |                 |                    |
+//  [Hamster Habitat] ——— [        Hall of Fame (every memory)       ] ——— [Holo Cinema]
 import { rr } from '../entities/sprites.js';
 
 const TAU = Math.PI * 2;
 const C = [200, 1100, 2000, 2900];   // column x
-const R = [150, 950, 1750];          // row y
+const R = [150, 950, 1750, 2550];    // row y
 const RW = 520, RH = 420;
 
 export const ROOMS = [
@@ -25,28 +27,37 @@ export const ROOMS = [
   { id: 'reactor', name: 'Reactor Room', x: C[1], y: R[2], w: RW, h: RH, base: '#2b3a2e', tile: '#334535', lamp: '140,255,150' },
   { id: 'library', name: 'Library Nook', x: C[2], y: R[2], w: RW, h: RH, base: '#3e3228', tile: '#4a3b2f', lamp: '255,200,140' },
   { id: 'music', name: 'Music Deck', x: C[3], y: R[2], w: RW, h: RH, base: '#2f2348', tile: '#3a2b58', lamp: '255,120,220' },
+  { id: 'hamsters', name: 'Hamster Habitat', x: C[0], y: R[3], w: RW, h: RH, base: '#4a3b2a', tile: '#56452f', lamp: '255,210,150' },
+  { id: 'fame', name: 'Hall of Fame', x: C[1], y: R[3], w: C[2] + RW - C[1], h: 700, base: '#3a2232', tile: '#44283a', lamp: '255,200,150' },
+  { id: 'cinema', name: 'Holo Cinema', x: C[3], y: R[3], w: RW, h: RH, base: '#1c1626', tile: '#231b30', lamp: '180,140,255' },
 ];
 
-// halls: `lock` = puzzle type that opens its door (null = always open)
+// halls (`lock` = an optional door-puzzle type; none are used — every door is open)
 const H = (id, x, y, w, h, lock = null) => ({ id, x, y, w, h, lock });
 const hy = (row) => R[row] + 160, vx = (col) => C[col] + 210;
 export const HALLS = [
-  H('h_arc_grn', C[0] + RW, hy(0), C[1] - C[0] - RW, 100, 'lights'),
+  H('h_arc_grn', C[0] + RW, hy(0), C[1] - C[0] - RW, 100),
   H('h_grn_dome', C[1] + RW, hy(0), C[2] - C[1] - RW, 100),
-  H('h_dome_lng', C[2] + RW, hy(0), C[3] - C[2] - RW, 100, 'riddle'),
+  H('h_dome_lng', C[2] + RW, hy(0), C[3] - C[2] - RW, 100),
   H('h_qtr_atr', C[0] + RW, hy(1), C[1] - C[0] - RW, 100),
   H('h_atr_gal', C[2] + RW, hy(1), C[3] - C[2] - RW, 100),
-  H('h_bub_rea', C[0] + RW, hy(2), C[1] - C[0] - RW, 100, 'dials'),
+  H('h_bub_rea', C[0] + RW, hy(2), C[1] - C[0] - RW, 100),
   H('h_rea_lib', C[1] + RW, hy(2), C[2] - C[1] - RW, 100),
-  H('h_lib_mus', C[2] + RW, hy(2), C[3] - C[2] - RW, 100, 'wires'),
-  H('v_arc_qtr', vx(0), R[0] + RH, 100, R[1] - R[0] - RH, 'wires'),
-  H('v_qtr_bub', vx(0), R[1] + RH, 100, R[2] - R[1] - RH, 'lights'),
+  H('h_lib_mus', C[2] + RW, hy(2), C[3] - C[2] - RW, 100),
+  H('v_arc_qtr', vx(0), R[0] + RH, 100, R[1] - R[0] - RH),
+  H('v_qtr_bub', vx(0), R[1] + RH, 100, R[2] - R[1] - RH),
   H('v_grn_atr', vx(1), R[0] + RH, 100, R[1] - R[0] - RH),
   H('v_dome_atr', vx(2), R[0] + RH, 100, R[1] - R[0] - RH),
   H('v_atr_rea', vx(1), R[1] + RH, 100, R[2] - R[1] - RH),
   H('v_atr_lib', vx(2), R[1] + RH, 100, R[2] - R[1] - RH),
-  H('v_lng_gal', vx(3), R[0] + RH, 100, R[1] - R[0] - RH, 'dials'),
-  H('v_gal_mus', vx(3), R[1] + RH, 100, R[2] - R[1] - RH, 'riddle'),
+  H('v_lng_gal', vx(3), R[0] + RH, 100, R[1] - R[0] - RH),
+  H('v_gal_mus', vx(3), R[1] + RH, 100, R[2] - R[1] - RH),
+  H('v_bub_ham', vx(0), R[2] + RH, 100, R[3] - R[2] - RH),
+  H('v_rea_fame', vx(1), R[2] + RH, 100, R[3] - R[2] - RH),
+  H('v_lib_fame', vx(2), R[2] + RH, 100, R[3] - R[2] - RH),
+  H('v_mus_cin', vx(3), R[2] + RH, 100, R[3] - R[2] - RH),
+  H('h_ham_fame', C[0] + RW, R[3] + 80, C[1] - C[0] - RW, 100),
+  H('h_fame_cin', C[2] + RW, R[3] + 80, C[3] - C[2] - RW, 100),
 ];
 
 export const DOORS = HALLS.map((h) => {
@@ -66,6 +77,7 @@ export const GAMES = [
   { id: 'match', name: 'Photo Match', room: 'lounge', color: '#c2357a', ...at('lounge', 400, 14) },
   { id: 'whack', name: 'Whack-a-Glitch', room: 'bubble', color: '#1f8fb8', ...at('bubble', 40, 14) },
   { id: 'simon', name: 'Bolt Says', room: 'music', color: '#d1792b', ...at('music', 400, 14) },
+  { id: 'quiz', name: 'Memory Quiz', room: 'arcade', color: '#2b6fd1', ...at('arcade', 110, 14) },
 ];
 
 export const PROPS = [
@@ -76,8 +88,7 @@ export const PROPS = [
   { k: 'rug', ghost: true, ...at('library', 140, 190), w: 240, h: 150, color: 'rgba(255,170,90,.1)' },
   // arcade
   ...GAMES.map((g) => ({ k: 'arcade', x: g.x, y: g.y, w: 60, h: 78, color: g.color })),
-  { k: 'arcade', ...at('arcade', 110, 14), w: 56, h: 74, color: '#2b6fd1' },
-  { k: 'arcade', ...at('arcade', 350, 14), w: 56, h: 74, color: '#d12b6f' },
+  { k: 'claw', ...at('arcade', 350, 14), w: 60, h: 78 },
   { k: 'plant', ...at('arcade', 470, 380), r: 16, flower: true },
   // greenhouse
   ...[[70, 90], [150, 90], [370, 90], [450, 90], [70, 330], [450, 330], [330, 150]].map(([dx, dy], i) => ({ k: 'plant', ...at('greenhouse', dx, dy), r: 18 + (i % 3) * 3, flower: i % 2 === 0 })),
@@ -112,6 +123,17 @@ export const PROPS = [
   { k: 'jukebox', ...at('music', 60, 14), w: 66, h: 84 },
   { k: 'piano', ...at('music', 190, 340), w: 140, h: 52 },
   { k: 'plant', ...at('music', 470, 380), r: 16, flower: true },
+  // atrium extras
+  { k: 'fountain', ...at('atrium', 300, 220), r: 46 },
+  { k: 'booth', ...at('atrium', 1250, 14), w: 70, h: 80 },
+  // galley stove
+  { k: 'stove', ...at('galley', 250, 330), w: 70, h: 44 },
+  // hamster habitat
+  { k: 'habitat', ...at('hamsters', 60, 210), w: 280, h: 110 },
+  { k: 'plant', ...at('hamsters', 470, 380), r: 16, flower: true }, { k: 'plant', ...at('hamsters', 40, 380), r: 15 },
+  // cinema seats + popcorn machine
+  { k: 'seats', ...at('cinema', 90, 210), w: 340, h: 30 }, { k: 'seats', ...at('cinema', 90, 290), w: 340, h: 30 },
+  { k: 'popcorn', ...at('cinema', 455, 190), w: 44, h: 60 },
 ];
 
 // things to poke at (besides games, doors and photo walls)
@@ -125,6 +147,23 @@ export const SPOTS = [
   { id: 'piano', type: 'piano', label: 'Play the piano', ...at('music', 260, 320), r: 70 },
   { id: 'reactor', type: 'reactor', label: 'Check the reactor', ...at('reactor', 260, 300), r: 90 },
   { id: 'directory', type: 'directory', label: 'Ship directory (map)', ...at('atrium', 710, 300), r: 80 },
+  { id: 'telescope', label: 'Find a constellation', ...at('dome', 260, 110), r: 55 },
+  { id: 'fountain', label: 'Toss a coin & make a wish', ...at('atrium', 300, 300), r: 70 },
+  { id: 'booth', label: 'Take a photo-booth picture', ...at('atrium', 1285, 125), r: 60 },
+  { id: 'hideseek', label: 'Play hide & seek with Bolt', ...at('atrium', 1080, 230), r: 70 },
+  { id: 'cook', label: 'Cook something', ...at('galley', 285, 300), r: 60 },
+  { id: 'fortune', label: 'Open a fortune cookie', ...at('galley', 395, 90), r: 60 },
+  { id: 'pillow', label: 'Pillow fight!', ...at('quarters', 395, 115), r: 70 },
+  { id: 'diary', label: 'Write in our diary', ...at('library', 410, 300), r: 60 },
+  { id: 'blow', label: 'Blow some bubbles', ...at('bubble', 300, 250), r: 80 },
+  { id: 'seed', label: 'Plant a seed', ...at('greenhouse', 110, 220), r: 60 },
+  { id: 'dance', label: 'Dance on the light floor', ...at('music', 270, 200), r: 60 },
+  { id: 'cuddle', label: 'Sit together on the sofa', ...at('lounge', 195, 130), r: 70 },
+  { id: 'claw', label: 'Try the claw machine', ...at('arcade', 380, 122), r: 50 },
+  { id: 'feed', label: 'Feed Rio & Riri', ...at('hamsters', 290, 375), r: 70 },
+  { id: 'pethams', label: 'Pet the hamsters', ...at('hamsters', 130, 375), r: 60 },
+  { id: 'movie', label: 'Watch our movie', ...at('cinema', 260, 360), r: 70 },
+  { id: 'popcorn', label: 'Grab popcorn', ...at('cinema', 477, 290), r: 45 },
 ];
 
 // photo walls: `span` of back wall the frames can use (1-3 photos are hung at random)
@@ -137,6 +176,15 @@ export const EXHIBITS = [
   { id: 'ex-qtr', x: C[0] + 110, y: R[1], span: 160 },
   { id: 'ex-bub', x: C[0] + 400, y: R[2], span: 140 },
 ];
+
+// Hall of Fame: one free-standing board per memory (all of its photos), in 3 rows
+export const BOARDS = (() => {
+  const f = ROOMS.find((r) => r.id === 'fame'), out = [];
+  const rows = [[5, 210], [4, 400], [4, 590]];
+  let m = 0;
+  for (const [n, dy] of rows) for (let k = 0; k < n; k++) out.push({ memory: m++, x: f.x + f.w * (k + 0.5) / n, y: f.y + dy, w: 230 });
+  return out;
+})();
 
 export const SPAWN = at('atrium', 710, 330);
 
@@ -152,6 +200,18 @@ export const seed = 27122026;
 
 /** painted floor details (pre-rendered once) */
 export function decor(g, rand) {
+  // Hall of Fame: red carpets + gold lettering
+  const fm = room('fame');
+  g.fillStyle = 'rgba(190,30,60,.22)';
+  for (const dy of [130, 320, 510]) g.fillRect(fm.x + 40, fm.y + dy, fm.w - 80, 26);
+  g.font = '900 40px Orbitron, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = 'rgba(255,210,74,.12)'; g.fillText('HALL OF FAME', fm.x + fm.w / 2, fm.y + fm.h - 50);
+  // cinema: aisle lights
+  const cn = room('cinema');
+  for (let y = cn.y + 120; y < cn.y + cn.h - 20; y += 30) { g.fillStyle = 'rgba(180,140,255,.3)'; g.fillRect(cn.x + 60, y, 4, 4); g.fillRect(cn.x + cn.w - 64, y, 4, 4); }
+  // hamster habitat: sawdust
+  const hm = room('hamsters');
+  for (let i = 0; i < 200; i++) { g.fillStyle = 'rgba(255,220,150,' + (0.05 + rand() * 0.1) + ')'; g.fillRect(hm.x + 20 + rand() * (RW - 40), hm.y + 180 + rand() * (RH - 200), 3, 1.5); }
   // music deck: a light-up dance floor
   const m = room('music');
   for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) {

@@ -68,3 +68,15 @@ export function makeBanterDeck(list = BANTER) {
     return list[deck.pop()];
   };
 }
+
+// Only on her birthday: the robots can't stop celebrating.
+export const BIRTHDAY_BANTER = [
+  [['bolt', 'Happy birthday, {H}!! I\'ve been waiting 365 days to say that.', 'love'], ['luna', 'You said it at midnight too.', 'happy'], ['bolt', 'And I\'ll say it every hour. HAPPY BIRTHDAY!', 'happy']],
+  [['bolt', 'Do you like my party hat? I made it myself.', 'happy'], ['luna', 'It\'s crooked.', 'happy'], ['bolt', 'It\'s FASHION.', 'surprised']],
+  [['luna', 'Why is the ship covered in confetti?', 'surprised'], ['bolt', 'Because it\'s the most important day of the year. Obviously.', 'love']],
+  [['bolt', 'Fun fact: today, the whole universe is a little brighter. I measured it.', 'think'], ['luna', 'Because of the fireworks?', 'normal'], ['bolt', 'Because of you.', 'love']],
+  [['bolt', 'I baked you a cake! It\'s in the Grand Atrium. Don\'t ask how a robot bakes.', 'happy'], ['luna', 'How does a robot bake?', 'normal'], ['bolt', 'I SAID DON\'T ASK.', 'surprised']],
+  [['bolt', 'Another year of you. Best upgrade the universe ever shipped.', 'love'], ['luna', 'Is that a robot compliment?', 'happy'], ['bolt', 'The highest one there is.', 'love']],
+  [['luna', 'What did you get me?', 'happy'], ['bolt', 'A whole ship. Two hamsters. Infinite hugs. And a surprise I\'m NOT telling you about.', 'happy']],
+  [['bolt', '🎶 Happy birthday to youuu… 🎶', 'happy'], ['luna', 'You\'re very off-key.', 'happy'], ['bolt', '🎶 …you live in a zoo… 🎶 kidding! kidding!', 'love']],
+];

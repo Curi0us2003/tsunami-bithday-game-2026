@@ -1,5 +1,5 @@
-// The two-step check before the Carefree Ship opens: (1) a date only she knows, (2) a 4x4
-// photo puzzle made from one of "our favourite" photos. Required every time.
+// The lock on the Carefree Ship: a 4x4 photo puzzle made from one of "our favourite" photos,
+// required every visit. (An optional date question can be switched on with carefree.askDate.)
 import { el, esc, wait } from '../ui/dom.js';
 import { audio } from '../core/audio.js';
 import { panel } from './panel.js';
@@ -9,8 +9,10 @@ const WRONG = ['Hmm, that\'s not it. Think harder, Psyduck!', 'Nope! Close? Mayb
 
 /** Resolves true when both steps are passed, false if she backs out. */
 export async function carefreeGate(root, cfg) {
-  const ok = await dateStep(root, cfg.carefree);
-  if (!ok) return false;
+  if (cfg.carefree.askDate) {   // off by default: the photo puzzle is the only lock
+    const ok = await dateStep(root, cfg.carefree);
+    if (!ok) return false;
+  }
   return puzzleStep(root, cfg);
 }
 
@@ -82,7 +84,7 @@ async function puzzleStep(root, cfg) {
   for (const s of [...list].sort(() => Math.random() - 0.5)) { img = await loadImage(s); if (img) { src = s; break; } }
   if (!img) return true; // no photos at all → don't lock her out
 
-  const p = panel(root, { title: 'Put us back together', kicker: 'THE CAREFREE SHIP · STEP 2 OF 2', cls: 'cf-gate cf-jig', escValue: false });
+  const p = panel(root, { title: 'Put us back together', kicker: cfg.carefree.askDate ? 'THE CAREFREE SHIP · STEP 2 OF 2' : 'THE CAREFREE SHIP · PHOTO LOCK', cls: 'cf-gate cf-jig', escValue: false });
   const maxW = Math.min(460, innerWidth - 64), maxH = Math.min(460, innerHeight * 0.56);
   const ratio = img.naturalWidth / img.naturalHeight;
   let W = maxW, H = W / ratio;

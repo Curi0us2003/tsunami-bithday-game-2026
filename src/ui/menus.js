@@ -4,6 +4,9 @@ import { drawLuna, drawBolt, lunaThruster, heart } from '../entities/sprites.js'
 import { DIFFICULTY } from '../core/difficulty.js';
 import { audio } from '../core/audio.js';
 import { LEVELS } from '../levels.js';
+import { Reactor, posed, dizzyStars, LUNA_PIVOT, BOLT_PIVOT } from '../entities/reactions.js';
+import { drawBubble } from '../world/bubble.js';
+import { Fireworks } from '../entities/party.js';
 
 const TAU = Math.PI * 2;
 
@@ -34,6 +37,16 @@ export class TitleScreen {
     this.stars = Array.from({ length: 380 }, () => ({ x: Math.random(), y: Math.random(), s: Math.random() * 1.6 + 0.3, tw: Math.random() * 6, z: 0.2 + Math.random() * 0.8 }));
     this.arms = Array.from({ length: 900 }, (_, i) => ({ arm: i % 3, d: Math.random(), j: (Math.random() - 0.5) * 0.5, s: Math.random() * 1.4 + 0.3, c: Math.random() }));
     this.dust = Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random(), v: 0.004 + Math.random() * 0.012, s: 0.8 + Math.random() * 1.6, p: Math.random() * TAU }));
+    // click Luna or Bolt for a little reaction (kisses, fainting, hugs…)
+    this.parts = [];
+    this.says = {};
+    this.fw = new Fireworks();
+    this.reactor = new Reactor({
+      say: (who, text) => { this.says[who] = { text, t: 0, max: Math.min(3.2, 1.4 + text.length * 0.05) }; audio.sfx(who === 'luna' ? 'luna' : 'bolt'); },
+      fx: (kind, who) => this._fx(kind, who),
+    });
+    this.node.addEventListener('click', (e) => this._clickRobots(e));
+    this.node.addEventListener('pointermove', (e) => { this.canvas.style.cursor = this._robotAt(e.clientX, e.clientY) ? 'pointer' : ''; });
     this._loop = this._loop.bind(this);
     requestAnimationFrame(this._loop);
     this._skip = (e) => {
@@ -78,8 +91,39 @@ export class TitleScreen {
     setTimeout(() => nav.querySelector('button')?.focus(), 400);
   }
 
+  _robotAt(x, y) {
+    const h = this.hit;
+    if (!this.ready || !h || document.querySelector('.screen, .cf-overlay')) return null;
+    if (Math.hypot(x - h.luna.x, y - h.luna.y) < h.luna.r) return 'luna';
+    if (Math.hypot(x - h.bolt.x, y - h.bolt.y) < h.bolt.r) return 'bolt';
+    return null;
+  }
+
+  _clickRobots(e) {
+    if (e.target.closest('button, nav, a')) return;
+    const who = this._robotAt(e.clientX, e.clientY);
+    if (!who) return;
+    this.tapped = true;
+    this.reactor.click(who);
+    audio.sfx('pickup', { pitch: who === 'luna' ? 1.3 : 0.9 });
+  }
+
+  _fx(kind, who) {
+    const h = this.hit; if (!h) return;
+    const at = who === 'mid' ? { x: (h.luna.x + h.bolt.x) / 2, y: (h.luna.y + h.bolt.y) / 2 - h.sc * 14 } : { x: h[who].x, y: h[who].y - h.sc * 18 };
+    const n = { hearts: 14, bigheart: 1, sparks: 16, puff: 18, notes: 5, zzz: 3, stars: 0 }[kind] ?? 8;
+    if (kind === 'bigheart') this.parts.push({ k: 'bigheart', x: at.x, y: at.y, vx: 0, vy: -20, life: 0, max: 2 });
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU, v = 40 + Math.random() * 120;
+      this.parts.push({ k: kind, x: at.x, y: at.y, vx: Math.cos(a) * v * (kind === 'zzz' || kind === 'notes' ? 0.3 : 1), vy: kind === 'hearts' || kind === 'zzz' || kind === 'notes' ? -40 - Math.random() * 60 : Math.sin(a) * v, life: 0, max: 1.2 + Math.random() * 0.8, i });
+    }
+    if (kind === 'hearts' || kind === 'bigheart') audio.sfx('found');
+    if (kind === 'puff') audio.sfx('whoosh');
+  }
+
   _loop(now) {
     if (!this.node.isConnected) return;
+    const dtR = Math.min(0.05, (now - (this._last || now)) / 1000); this._last = now;
     const c = this.canvas, dpr = Math.min(devicePixelRatio || 1, 2);
     const W = innerWidth, H = innerHeight;
     if (c.width !== W * dpr || c.height !== H * dpr) { c.width = W * dpr; c.height = H * dpr; }
@@ -119,6 +163,8 @@ export class TitleScreen {
     const pg = g.createRadialGradient(px - pr * 0.4, py - pr * 0.4, pr * 0.1, px, py, pr);
     pg.addColorStop(0, '#a8d8ff'); pg.addColorStop(0.6, '#2c4aa8'); pg.addColorStop(1, '#0a1240');
     g.fillStyle = pg; g.beginPath(); g.arc(px, py, pr, 0, TAU); g.fill();
+    // her birthday: fireworks over the galaxy
+    if (this.game.party) { this.fw.update(dtR, { x: wx, y: wy, w: ww, h: wh * 0.9 }, 1.1); this.fw.draw(g); }
     // shutters slide open during the opening animation
     const open = ease((t - 0.6) / 1.8);
     if (open < 1) {
@@ -165,13 +211,54 @@ export class TitleScreen {
     const standY = fy + Math.min(60, (H - fy) * 0.5);
     const lx = mid - 40 * sc, lyy = standY - 24 * sc - (1 - lunaIn) * H * 0.6;
     const bx = mid + 36 * sc + (1 - boltIn) * W * 0.6, byy = standY - 20 * sc;
-    const look = t > 7 && Math.sin(t * 0.45) > 0.55;
+    const busy = this.reactor.active;
+    const look = !busy && t > 7 && Math.sin(t * 0.45) > 0.55;
+    this.reactor.update(dtR);
+    const P = this.reactor.pose((bx - lx) / sc, 1);
+    this.hit = { sc, luna: { x: lx, y: lyy - 4 * sc, r: 26 * sc }, bolt: { x: bx, y: byy - 16 * sc, r: 30 * sc } };
     if (lunaIn > 0) {
-      g.save(); g.globalCompositeOperation = 'lighter'; lunaThruster(g, lx, lyy, { t, moving: lunaIn < 1 }); g.restore();
-      drawLuna(g, lx, lyy, { t, scale: sc, face: 1, mood: look ? 'love' : 'normal', color: this.game.cfg.playerAccentColor });
+      g.save(); g.globalCompositeOperation = 'lighter'; lunaThruster(g, lx + (P.luna.dx || 0) * sc, lyy + (P.luna.dy || 0) * sc, { t, moving: lunaIn < 1 }); g.restore();
+      posed(g, lx, lyy, sc, P.luna, LUNA_PIVOT, () => drawLuna(g, 0, 0, { t, hat: this.game.party, scale: sc, face: 1, mood: P.luna.mood || (look ? 'love' : 'normal'), tilt: P.luna.tilt || 0, color: this.game.cfg.playerAccentColor }));
+      if (P.luna.mood === 'dizzy') dizzyStars(g, lx + (P.luna.dx || 0) * sc, lyy - 24 * sc, sc / 2, t);
     }
-    if (boltIn > 0) drawBolt(g, bx, byy, { t, scale: sc, face: -1, moving: boltIn < 1, mood: look ? 'love' : 'normal' });
+    if (boltIn > 0) {
+      posed(g, bx, byy, sc, P.bolt, BOLT_PIVOT, () => drawBolt(g, 0, 0, { t, hat: this.game.party, scale: sc, face: -1, moving: boltIn < 1, mood: P.bolt.mood || (look ? 'love' : 'normal') }));
+      if (P.bolt.mood === 'dizzy') dizzyStars(g, bx + (P.bolt.dx || 0) * sc + (P.bolt.rot || 0) * 30 * sc, byy - 44 * sc + Math.abs(P.bolt.rot || 0) * 20 * sc, sc / 2, t);
+    }
     if (look) heart(g, mid, standY - 66 * sc + Math.sin(t * 3) * 6, 2.4, '#ff6fb5');
+    // reaction particles
+    for (let i = this.parts.length - 1; i >= 0; i--) {
+      const q = this.parts[i];
+      q.life += dtR; q.x += q.vx * dtR; q.y += q.vy * dtR; q.vx *= 0.97;
+      if (q.life > q.max) { this.parts.splice(i, 1); continue; }
+      const a = 1 - q.life / q.max;
+      g.globalAlpha = a;
+      if (q.k === 'hearts') heart(g, q.x, q.y, sc * 0.5, '#ff6fb5');
+      else if (q.k === 'bigheart') heart(g, q.x, q.y, sc * (1.2 + q.life * 1.6), '#ff6fb5');
+      else if (q.k === 'zzz' || q.k === 'notes') { g.fillStyle = q.k === 'zzz' ? '#bfe6ff' : '#ffd24a'; g.font = `800 ${Math.round(8 * sc)}px Orbitron, sans-serif`; g.textAlign = 'center'; g.fillText(q.k === 'zzz' ? 'z' : ['♪', '♫'][q.i % 2], q.x, q.y); }
+      else { g.fillStyle = q.k === 'puff' ? '#e8f0ff' : '#ffd24a'; g.beginPath(); g.arc(q.x, q.y, (q.k === 'puff' ? 3 : 1.6) * sc * (q.k === 'puff' ? 1 + q.life : 1), 0, TAU); g.fill(); }
+    }
+    g.globalAlpha = 1;
+    // speech bubbles above their heads
+    const bk = Math.max(1, Math.min(1.5, sc / 2.4));
+    for (const who of ['bolt', 'luna']) {
+      const sy = this.says[who]; if (!sy) continue;
+      sy.t += dtR; if (sy.t > sy.max) { delete this.says[who]; continue; }
+      const x = who === 'luna' ? lx + (P.luna.dx || 0) * sc : bx + (P.bolt.dx || 0) * sc + (P.bolt.rot || 0) * 34 * sc, tip = (who === 'luna' ? lyy - 30 * sc : byy - 52 * sc + Math.abs(P.bolt.rot || 0) * 22 * sc);
+      g.save(); g.translate(x, tip); g.scale(bk, bk);
+      drawBubble(g, { x: 0, tipY: 0, text: sy.text, who, alpha: Math.min(1, sy.t * 5, (sy.max - sy.t) * 5) });
+      g.restore();
+    }
+    const sub = this.node.querySelector('.title-sub');
+    const want = this.game.party ? `🎂 Happy Birthday, ${this.game.cfg.herName}! 🎂` : `“${this.game.cfg.tagline}”`;
+    if (sub && sub.textContent !== want) { sub.textContent = want; sub.classList.toggle('party', !!this.game.party); }
+    // a gentle hint until the first tap
+    if (this.ready && !this.tapped && t > 8) {
+      g.globalAlpha = 0.55 + Math.sin(t * 3) * 0.25;
+      g.fillStyle = '#ffd6ea'; g.font = `600 ${Math.round(Math.max(13, sc * 5))}px Rajdhani, sans-serif`; g.textAlign = 'center';
+      g.fillText('psst… tap us ♥', mid, Math.min(H - 12, standY + 30 * sc));
+      g.globalAlpha = 1;
+    }
     requestAnimationFrame(this._loop);
   }
 

@@ -3,7 +3,7 @@ ECHOES OF US - how to play
 
 You don't need any coding knowledge. There is just one file.
 
-  Double-click "Echoes of Us.bat"
+  Double-click "Echoes of Us" (the one with the little robots logo)
 
 THE FIRST TIME
   - It sets everything up by itself (Node.js and the game's parts).
@@ -26,12 +26,11 @@ Controls
 Progress is saved automatically in the browser.
 
 The Carefree Ship (main menu)
-  A bigger ship with no missions: games in every corner, photo walls,
-  little door puzzles and random fun. Every visit asks for a date first
-  (day / month / year - there is a Hint button), then a 4x4 photo puzzle:
-  tap two pieces to swap them.
+  A bigger ship with no missions: games in every corner, the Hall of Fame,
+  hamsters, a cinema and lots of random fun. To get in, solve the 4x4 photo
+  puzzle (tap two pieces to swap them). Every door inside is open.
 
 Personalising it (photos, messages, the letter)
   Edit "public\birthday.config.js" with Notepad and put your photos in
-  "public\memories\". Gallery captions: "public\gallery.config.js". The next time you open "Echoes of Us.bat" the changes
+  "public\memories\". Gallery captions: "public\gallery.config.js". The next time you open "Echoes of Us" the changes
   are included automatically. (See README.md for details.)
